@@ -77,6 +77,28 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
             )}
           </section>
 
+          {lead.painPoints.length > 0 && (
+            <section className="sn-card sn-stack sn-stack--s" aria-labelledby="h-pain">
+              <h2 id="h-pain" className="sn-section__title">Mogelijke pijnpunten</h2>
+              <ul className="sn-pains">
+                {lead.painPoints.map((p) => (
+                  <li key={p.text}>
+                    <p className="sn-body">{p.text}</p>
+                    <p className="sn-body-s sn-muted">
+                      {p.why}{" "}
+                      {p.url && (
+                        <a className="sn-link" href={p.url} target="_blank" rel="noopener noreferrer nofollow">
+                          Bron<span className="sn-visually-hidden"> (opent in nieuw venster)</span>
+                        </a>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+              <p className="sn-body-s sn-muted">Vermoedens van Seinlo, op basis van hun website en de signalen. Check ze voordat je ze noemt.</p>
+            </section>
+          )}
+
           <CompanyBrief leadId={lead.id} brief={company.brief} canMake={!company.doNotContact && !!company.website} />
 
           <section className="sn-stack sn-stack--s" aria-labelledby="h-signals">

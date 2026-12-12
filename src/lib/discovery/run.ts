@@ -7,6 +7,8 @@ import { findCandidates, SearchError, type FoundCandidate } from "@/lib/ai/find-
 import { makeCompanyBrief } from "@/lib/ai/company-brief";
 import { sectorGroup } from "@/lib/scoring/dictionaries";
 import { addLeads, scoreCompanies } from "@/lib/scoring/engine";
+import type { BuyerMatch } from "@/lib/scoring/score";
+import { makePainPoints } from "@/lib/ai/pain-points";
 import { runSignalDetection } from "@/lib/signals/engine";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { limitsFor } from "@/lib/plans";
@@ -66,14 +68,19 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
     Object.assign(stats, { searches: found.searches, inputTokens: found.inputTokens, outputTokens: found.outputTokens, candidates: found.candidates.length });
 
     const sites = new Map<string, SitePage[]>();
-    const companyIds = await checkCandidates(db, found.candidates.filter((c) => !exclude.has(c.domain)), profile, limit * 2, stats, sites);
+    const matches = new Map<string, BuyerMatch>();
+    const companyIds = await checkCandidates(db, found.candidates.filter((c) => !exclude.has(c.domain)), profile, limit * 2, stats, sites, matches);
     if (companyIds.length) await runSignalDetection({ companyIds, force: true, limit: companyIds.length });
-    const scored = await scoreCompanies(db, agencyId, profile, companyIds);
+    const scored = await scoreCompanies(db, agencyId, profile, companyIds, matches);
     const leads = await addLeads(db, agencyId, scored, limit, runId);
     stats.leads = leads.length;
-    // The company profile on each new lead page, from the pages already read (no extra website visits).
+    // The company profile and suggested pain points on each new lead page, from the pages already read
+    // (no extra website visits).
     for (let i = 0; i < leads.length; i += 3) {
-      await Promise.all(leads.slice(i, i + 3).map((l) => makeCompanyBrief(l.companyId, l.name, sites.get(l.companyId) ?? [])));
+      await Promise.all(leads.slice(i, i + 3).flatMap((l) => [
+        makeCompanyBrief(l.companyId, l.name, sites.get(l.companyId) ?? []),
+        makePainPoints({ agencyId, companyId: l.companyId, companyName: l.name, services: profile.services, match: matches.get(l.companyId) ?? null, pages: sites.get(l.companyId) ?? [] }),
+      ]));
     }
 
     await db.from("discovery_runs").update({
@@ -104,7 +111,7 @@ async function knownDomains(db: SupabaseClient, agencyId: string): Promise<Set<s
 
 const SITE_ERRORS: Record<string, CheckRejection> = { robots: "website vraagt geen bots", unreachable: "website niet bereikbaar", not_html: "website niet bereikbaar" };
 
-async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[], profile: AgencyProfile, enough: number, stats: Stats, sites: Map<string, SitePage[]>): Promise<string[]> {
+async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[], profile: AgencyProfile, enough: number, stats: Stats, sites: Map<string, SitePage[]>, matches: Map<string, BuyerMatch>): Promise<string[]> {
   const ids: string[] = [];
   // remember = false for problems that may be gone tomorrow (a website or PDOK that did not answer):
   // those candidates may be suggested again in a later search.
@@ -155,6 +162,7 @@ async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[],
       stats.passed++;
       ids.push(companyId);
       sites.set(companyId, site.pages);
+      if (c.buyerType) matches.set(companyId, { buyerType: c.buyerType, need: c.need });
     }).map((p) => p.catch((e) => { console.error("discovery check failed", e); })));
   }
   return ids;

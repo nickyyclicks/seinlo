@@ -35,6 +35,7 @@ const ClaudeOutput = z.object({
   ideal_customers: z.object({
     description: z.string().describe("Voorstel: welke klanten passen het best bij dit bureau, 1 tot 3 zinnen."),
     sectors: z.array(z.string()).describe("Voorstel: sectoren, max 6, kort, in het Nederlands."),
+    buyer_types: z.array(z.string()).describe("Voorstel: soorten bedrijven die deze diensten kopen, max 8, concreet en in het meervoud. Bijvoorbeeld voor een fotograaf: trouwlocaties, weddingplanners, makelaars. Voor een bureau voor restaurants: restaurants, cafés, lunchrooms."),
     sizes: z.array(z.enum(SIZE_IDS)).describe("Voorstel: bedrijfsgroottes. zzp=1, klein=2-9, mkb=10-49, middel=50-249, groot=250+."),
     reasoning: z.string().describe("Waarom dit voorstel, verwijzend naar wat op de site staat."),
   }),
@@ -132,6 +133,7 @@ export async function analyseAgencySite(pages: Page[]): Promise<AnalysisResult> 
     ideal_customers: {
       ...out.ideal_customers,
       sectors: out.ideal_customers.sectors.map((s) => s.trim()).filter(Boolean).slice(0, 6),
+      buyer_types: (out.ideal_customers.buyer_types ?? []).map((s) => s.trim()).filter(Boolean).slice(0, 8),
     },
     not_found: out.not_found,
   };

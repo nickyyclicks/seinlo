@@ -34,7 +34,7 @@ export async function generateOutreach(leadId: string): Promise<GenerateResult> 
   const { data: profileRow } = await db.from("agency_profiles").select(`${PROFILE_COLUMNS}, writing_sample`).eq("agency_id", agency.id).maybeSingle();
   const profile = profileFromRow(profileRow as Record<string, unknown> | null);
   const facts = buildFacts({ ...detail, services: profile.services });
-  if (!signalFactIds(facts).length) return fail("Er zijn nu geen actuele signalen. Seinlo schrijft alleen berichten die op een signaal gebaseerd zijn.");
+  if (!signalFactIds(facts).length) return fail("Er zijn nu geen actuele signalen of pijnpunten. Seinlo schrijft alleen berichten die daarop gebaseerd zijn.");
 
   // Limits: the plan's monthly number of drafts for the agency, and a daily cap per person.
   const now = new Date();

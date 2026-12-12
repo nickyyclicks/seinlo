@@ -96,6 +96,8 @@ export async function saveProfile(input: unknown): Promise<SaveState> {
       default_formality: p.default_formality,
       ideal_clients: p.ideal_clients || null,
       ideal_sectors: dedupe(p.ideal_sectors),
+      sectors_only: p.sectors_only && p.ideal_sectors.length > 0,
+      buyer_types: dedupe(p.buyer_types),
       ideal_sizes: p.ideal_sizes,
       provinces: p.whole_country ? [] : p.provinces,
       whole_country: p.whole_country,

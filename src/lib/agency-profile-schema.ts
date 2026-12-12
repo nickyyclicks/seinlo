@@ -16,6 +16,8 @@ export const ProfileSchema: z.ZodType<ProfileInput> = z
     default_formality: z.enum(["je", "u"]),
     ideal_clients: text(2000),
     ideal_sectors: list(20, 60),
+    sectors_only: z.boolean(),
+    buyer_types: list(15, 60),
     ideal_sizes: z.array(z.enum(SIZE_IDS)).max(SIZE_IDS.length),
     provinces: z.array(z.enum(PROVINCES)).max(PROVINCES.length),
     whole_country: z.boolean(),

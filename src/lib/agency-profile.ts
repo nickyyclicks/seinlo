@@ -26,6 +26,10 @@ export type ProfileInput = {
   default_formality: "je" | "u";
   ideal_clients: string;
   ideal_sectors: string[];
+  // Only companies from ideal_sectors become leads (a restaurant agency gets only restaurants).
+  sectors_only: boolean;
+  // The kinds of businesses that buy the agency's services, e.g. "trouwlocaties" for a photographer.
+  buyer_types: string[];
   ideal_sizes: CompanySize[];
   provinces: Province[];
   whole_country: boolean;
@@ -34,12 +38,12 @@ export type ProfileInput = {
 export type AgencyProfile = ProfileInput & { onboarded_at: string | null };
 
 export const PROFILE_COLUMNS =
-  "website, services, target_audience, positioning, tone, default_formality, ideal_clients, ideal_sectors, ideal_sizes, provinces, whole_country, analysis_id, onboarded_at";
+  "website, services, target_audience, positioning, tone, default_formality, ideal_clients, ideal_sectors, sectors_only, buyer_types, ideal_sizes, provinces, whole_country, analysis_id, onboarded_at";
 
 export function emptyProfile(): AgencyProfile {
   return {
     website: "", services: [], target_audience: "", positioning: "", tone: "", default_formality: "je",
-    ideal_clients: "", ideal_sectors: [], ideal_sizes: [], provinces: [], whole_country: false,
+    ideal_clients: "", ideal_sectors: [], sectors_only: false, buyer_types: [], ideal_sizes: [], provinces: [], whole_country: false,
     analysis_id: null, onboarded_at: null,
   };
 }
@@ -69,7 +73,8 @@ export function profileForPrompt(p: AgencyProfile, agencyName: string): string {
     p.positioning && `Positionering: ${p.positioning}`,
     p.tone && `Tone of voice: ${p.tone} (spreekt klanten aan met "${p.default_formality}")`,
     p.ideal_clients && `Ideale klant: ${p.ideal_clients}`,
-    p.ideal_sectors.length > 0 && `Sectoren: ${p.ideal_sectors.join(", ")}`,
+    p.buyer_types.length > 0 && `Soorten klanten (bedrijven die deze diensten kopen): ${p.buyer_types.join(", ")}`,
+    p.ideal_sectors.length > 0 && `Sectoren: ${p.ideal_sectors.join(", ")}${p.sectors_only ? " (alleen deze sectoren)" : ""}`,
     sizes.length > 0 && `Bedrijfsgrootte: ${sizes.join(", ")}`,
     `Werkgebied: ${p.whole_country ? "heel Nederland" : p.provinces.join(", ")}`,
   ];

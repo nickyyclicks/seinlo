@@ -26,6 +26,7 @@ function applyAnalysis(p: ProfileInput, a: Done): ProfileInput {
     default_formality: r.tone_of_voice.formality,
     ideal_clients: r.ideal_customers.description,
     ideal_sectors: r.ideal_customers.sectors,
+    buyer_types: r.ideal_customers.buyer_types?.length ? r.ideal_customers.buyer_types : p.buyer_types,
     ideal_sizes: r.ideal_customers.sizes,
     provinces: regionsBacked ? (r.regions.provinces as Province[]) : p.provinces,
     whole_country: regionsBacked ? r.regions.whole_country : p.whole_country,
@@ -177,7 +178,16 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           <section className="sn-ob-part" aria-labelledby="h-ideal">
             <h2 id="h-ideal" className="sn-section__title">Wie je wilt bereiken</h2>
             {r && <p className="sn-body-s sn-muted">Voorstel van Seinlo. {r.ideal_customers.reasoning}</p>}
+            <TagList label="Soorten bedrijven die je diensten kopen" values={profile.buyer_types} onChange={(v) => set("buyer_types", v)} placeholder="Bijvoorbeeld: trouwlocaties" max={15} />
+            <p className="sn-body-s sn-muted">Seinlo zoekt elke week naar deze soorten bedrijven. Een fotograaf denkt bijvoorbeeld aan trouwlocaties, weddingplanners en makelaars.</p>
             <TagList label="Sectoren" values={profile.ideal_sectors} onChange={(v) => set("ideal_sectors", v)} placeholder="Bijvoorbeeld: horeca" max={20} />
+            {profile.ideal_sectors.length > 0 && (
+              <div className="sn-chips">
+                <button type="button" className="sn-chip" aria-pressed={profile.sectors_only} onClick={() => set("sectors_only", !profile.sectors_only)}>
+                  Alleen bedrijven uit deze sectoren
+                </button>
+              </div>
+            )}
             <div className="sn-field">
               <span className="sn-field__label" id="sizes-label">Bedrijfsgrootte</span>
               <div className="sn-chips" role="group" aria-labelledby="sizes-label">

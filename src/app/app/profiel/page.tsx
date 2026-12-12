@@ -104,8 +104,11 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
             <dl className="sn-list sn-profile-facts">
               <div className="sn-row"><dt className="sn-row__sub">Diensten</dt><dd className="sn-row__title">{bureau.services.join(", ")}</dd></div>
               <div className="sn-row"><dt className="sn-row__sub">Doelgroep</dt><dd className="sn-row__title">{bureau.target_audience}</dd></div>
+              {bureau.buyer_types.length > 0 && (
+                <div className="sn-row"><dt className="sn-row__sub">Soorten klanten</dt><dd className="sn-row__title">{bureau.buyer_types.join(", ")}</dd></div>
+              )}
               {(bureau.ideal_sectors.length > 0 || sizes.length > 0) && (
-                <div className="sn-row"><dt className="sn-row__sub">Ideale klant</dt><dd className="sn-row__title">{[bureau.ideal_sectors.join(", "), sizes.join(", ")].filter(Boolean).join("; ")}</dd></div>
+                <div className="sn-row"><dt className="sn-row__sub">Ideale klant</dt><dd className="sn-row__title">{[bureau.ideal_sectors.join(", ") + (bureau.sectors_only && bureau.ideal_sectors.length ? " (alleen deze sectoren)" : ""), sizes.join(", ")].filter(Boolean).join("; ")}</dd></div>
               )}
               <div className="sn-row"><dt className="sn-row__sub">Werkgebied</dt><dd className="sn-row__title">{bureau.whole_country ? "Heel Nederland" : bureau.provinces.join(", ")}</dd></div>
             </dl>

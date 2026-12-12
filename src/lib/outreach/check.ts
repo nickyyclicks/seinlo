@@ -62,7 +62,7 @@ export function checkDraft(draft: Draft, facts: Fact[], allowedText: string): Is
   // 1. Citations: only facts that exist, and at least one signal.
   const unknown = draft.facts_used.filter((id) => !known.has(id));
   if (unknown.length) add("unknown_fact", `Verwijst naar feiten die niet bestaan: ${unknown.join(", ")}.`);
-  if (!draft.facts_used.some((id) => /^[SE]/.test(id) && known.has(id))) add("no_signal", "Het bericht noemt geen van de gevonden signalen.");
+  if (!draft.facts_used.some((id) => /^[SEP]/.test(id) && known.has(id))) add("no_signal", "Het bericht noemt geen van de gevonden signalen of pijnpunten.");
 
   const all: [string, string][] = [
     ["uitleg", draft.explanation],

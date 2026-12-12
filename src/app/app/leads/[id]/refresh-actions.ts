@@ -22,7 +22,7 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
 
   const db = await createClient();
-  const { data: lead } = await db.from("leads").select("id, company_id, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
+  const { data: lead } = await db.from("leads").select("id, company_id, buyer_type, need, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
   if (!lead) return { ok: false, message: "Deze lead bestaat niet (meer)." };
   const company = lead.company as unknown as { name: string; do_not_contact: boolean; website_domain: string | null } | null;
   if (company?.do_not_contact) return { ok: false, message: "Dit bedrijf wil niet benaderd worden; Seinlo controleert het niet meer." };
@@ -40,7 +40,8 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
   try {
     const report = await runSignalDetection({ companyIds: [lead.company_id as string], force: true, limit: 1 });
     const admin = createAdminClient();
-    const [s] = await scoreCompanies(admin, agency.id, profile, [lead.company_id as string]);
+    const match = lead.buyer_type ? new Map([[lead.company_id as string, { buyerType: lead.buyer_type as string, need: (lead.need as string | null) ?? null }]]) : undefined;
+    const [s] = await scoreCompanies(admin, agency.id, profile, [lead.company_id as string], match);
     if (s) await admin.from("leads").update({ score: s.score, reason: s.reason, signal_ids: s.signalIds, score_id: s.scoreId }).eq("id", leadId);
     await refreshBrief(lead.company_id as string, company.name, company.website_domain);
     revalidatePath(`/app/leads/${leadId}`);

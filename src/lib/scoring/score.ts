@@ -105,17 +105,26 @@ const sameDomain = (a: string | null, b: string) => {
   try { return new URL(/^https?:/.test(b) ? b : `https://${b}`).hostname.replace(/^www\./, "") === a.replace(/^www\./, ""); } catch { return false; }
 };
 
+// The kind of business the web search found the company as (one of the agency's "soorten klanten"),
+// and why it may need the agency. This is a reason on its own: a wedding venue is a lead for a
+// photographer even when its website has nothing wrong with it.
+export type BuyerMatch = { buyerType: string; need: string | null };
+const MATCH_VALUE = 0.55;
+
 export function scoreLead(input: {
   agency: AgencyProfile;
   company: ScoreCompany;
   signals: ScoreSignal[];
   feedback: FeedbackBySignal;
   now: Date;
+  match?: BuyerMatch | null;
 }): ScoreResult {
   const { agency, company, signals, feedback, now } = input;
+  const match = input.match?.buyerType ? input.match : null;
   const kinds = readServices(agency.services);
   const relevance = (t: ScoreSignal["type"]) => serviceRelevance(t, kinds);
-  const excluded = exclusion(agency, company, signals) ?? (signals.some((s) => relevance(s.type) >= FIT) ? null : "geen signaal dat past bij je diensten");
+  const excluded = exclusion(agency, company, signals, !!match)
+    ?? (match || signals.some((s) => relevance(s.type) >= FIT) ? null : "geen signaal dat past bij je diensten");
   if (excluded) return { score: 0, excluded, parts: [], signals: [], explanation: `Geen lead: ${excluded}.`, reason: excluded };
 
   // ---- Signals (max 50) ----
@@ -126,9 +135,10 @@ export function scoreLead(input: {
     const value = WEIGHT[s.type] * relevance(s.type) * s.confidence * freshness;
     return { s, value, freshness, ageDays };
   }).sort((a, b) => b.value - a.value);
-  const signalPoints = 50 * (1 - valued.reduce((acc, v) => acc * (1 - v.value), 1));
+  const signalPoints = 50 * (1 - valued.reduce((acc, v) => acc * (1 - v.value), 1 - (match ? MATCH_VALUE : 0)));
   const signalLines = valued.map(({ s, freshness, ageDays }) =>
     `${TYPE_LABEL[s.type]}: ${s.summary.replace(/\.$/, "")}. Zekerheid ${pct(s.confidence)}, past ${pct(relevance(s.type))} bij je diensten, actualiteit ${pct(freshness)} (${ageDays < 1 ? "vandaag" : Math.round(ageDays) === 1 ? "1 dag" : `${Math.round(ageDays)} dagen`} ${HALF_LIFE[s.type].from === "detected" ? "geleden gevonden" : "geleden bevestigd"}).`);
+  if (match) signalLines.unshift(`Soort klant: ${match.buyerType}, een soort bedrijf dat jouw diensten koopt${match.need ? `. ${match.need.replace(/\.$/, "")}` : ""}.`);
   if (!kinds.length) signalLines.push("Seinlo herkent je diensten nog niet, dus telt elk signaal half mee. Vul je diensten aan in je profiel.");
 
   // ---- Fit (max 30) ----
@@ -198,15 +208,25 @@ export function scoreLead(input: {
   ].join("\n").slice(0, 2000);
 
   const fitBits = [sector === 15 ? fitLines[0].match(/"([^"]+)"/)?.[1] : null, size === 10 && company.size_band ? COMPANY_SIZES.find((s) => s.id === company.size_band)!.label.toLowerCase() : null, place || null].filter(Boolean);
-  const reason = `${valued.filter((v) => relevance(v.s.type) >= FIT).slice(0, 2).map((v) => v.s.summary.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
+  const lead = match ? [`${match.buyerType.charAt(0).toUpperCase()}${match.buyerType.slice(1)}${match.need ? `: ${match.need}` : ""}`] : [];
+  const reasonParts = [...lead, ...valued.filter((v) => relevance(v.s.type) >= FIT).slice(0, match ? 1 : 2).map((v) => v.s.summary)];
+  const reason = `${reasonParts.map((p) => p.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
 
   return { score, excluded: null, parts, signals: valued.map((v) => ({ id: v.s.id, type: v.s.type, value: Math.round(v.value * 100) / 100 })), explanation, reason };
 }
 
-function exclusion(agency: AgencyProfile, company: ScoreCompany, signals: ScoreSignal[]): string | null {
+function exclusion(agency: AgencyProfile, company: ScoreCompany, signals: ScoreSignal[], matched = false): string | null {
   if (!company.is_active) return "het bedrijf is niet meer actief";
   if (company.do_not_contact) return "het bedrijf wil niet benaderd worden";
-  if (!signals.length) return "geen actuele signalen";
+  if (!signals.length && !matched) return "geen actuele signalen";
+  // "Alleen bedrijven uit deze sectoren": only when Seinlo recognises at least one of the sectors.
+  if (agency.sectors_only) {
+    const wanted = readSectors(agency.ideal_sectors);
+    if (wanted.recognised.length) {
+      if (company.sectors.length && !sectorMatch(wanted, company.sectors)) return `valt buiten je sectoren (${sectorName(company.sectors[0])})`;
+      if (!company.sectors.length && !matched) return "de sector van het bedrijf is onbekend";
+    }
+  }
   if (agency.website && company.website_domain && sameDomain(company.website_domain, agency.website)) return "dit is je eigen bedrijf";
   if (!agency.whole_country) {
     if (!company.province) return "de provincie van het bedrijf is onbekend";

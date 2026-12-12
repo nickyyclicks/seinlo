@@ -4,6 +4,7 @@
 // Pure code: no server or database imports, so it can be tested on its own.
 
 import type { DetailSignal } from "@/lib/leads-shared";
+import type { PainPoint } from "@/lib/brief/pain";
 import { readServices, sectorName } from "@/lib/scoring/dictionaries";
 import { serviceRelevance, FIT } from "@/lib/scoring/score";
 
@@ -14,6 +15,8 @@ export type FactInput = {
   signals: DetailSignal[];
   // The agency's services: signals that fit them come first, signals that do not fit are left out.
   services?: string[];
+  // Why this company may fit the agency (from the search) and suggested pain points. Suggestions only.
+  lead?: { buyerType: string | null; need: string | null; painPoints: PainPoint[] };
 };
 
 const TYPE_NAMES: Record<string, string> = {
@@ -63,11 +66,20 @@ export function buildFacts(input: FactInput): Fact[] {
       add(`E${i + 1}.${j + 1}`, e.value ? `${e.label}: ${e.value}` : e.label, e.url);
     });
   });
+
+  // K = the kind of client, P = a suggested pain point. These are Seinlo's suggestions, not facts: the
+  // text says so, and the writer is told to phrase them as a question or a careful observation.
+  const l = input.lead;
+  if (l?.buyerType) add("K1", `Soort klant voor het bureau: ${l.buyerType}${l.need ? `. Inschatting van Seinlo, geen vastgesteld feit: ${l.need}` : ""}`);
+  (l?.painPoints ?? []).slice(0, 3).forEach((p, i) => {
+    add(`P${i + 1}`, `Mogelijk pijnpunt (vermoeden van Seinlo, geen vastgesteld feit): ${p.text} Gebaseerd op: ${p.why}`, p.url ?? undefined);
+  });
   return facts;
 }
 
+// The facts a message can be built on: a signal, its evidence or a suggested pain point.
 export function signalFactIds(facts: Fact[]) {
-  return facts.filter((f) => f.id.startsWith("S") || f.id.startsWith("E")).map((f) => f.id);
+  return facts.filter((f) => /^[SEP]/.test(f.id)).map((f) => f.id);
 }
 
 // The fact sheet as the AI sees it.

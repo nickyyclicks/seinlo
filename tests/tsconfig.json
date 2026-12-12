@@ -37,6 +37,8 @@
     "../src/lib/plans.ts",
     "../src/lib/brief/shape.ts",
     "../src/lib/tasks/shape.ts",
-    "../src/lib/signals/detectors/media.ts"
+    "../src/lib/signals/detectors/media.ts",
+    "../src/lib/brief/pain.ts",
+    "../src/lib/agency-profile.ts"
   ]
 }
