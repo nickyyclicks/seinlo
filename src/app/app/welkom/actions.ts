@@ -1,5 +1,9 @@
 "use server";
 
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
+import { ensureSignalFit } from "@/lib/ai/signal-fit";
+import { rescoreLeads } from "@/lib/scoring/engine";
 import { redirect } from "next/navigation";
 import { ProfileSchema } from "@/lib/agency-profile-schema";
 import { AnalysisError, analyseAgencySite, type AnalysisResult } from "@/lib/ai/analyse-agency";
@@ -106,6 +110,12 @@ export async function saveProfile(input: unknown): Promise<SaveState> {
     })
     .eq("agency_id", agency.id);
   if (error) {
+  // Which signals fit the (new) services, and the leads scored again with that. Never blocks saving.
+  try {
+    const { data: saved } = await createAdminClient().from("agency_profiles").select(PROFILE_COLUMNS).eq("agency_id", agency.id).maybeSingle();
+    const judged = await ensureSignalFit(agency.id, profileFromRow(saved as Record<string, unknown> | null));
+    if (judged.changed) await rescoreLeads(createAdminClient(), agency.id, judged.profile);
+  } catch (e) { console.error("signal fit after save", e); }
     console.error("saveProfile", error);
     return { status: "error", message: "Je profiel kon niet opgeslagen worden. Probeer het opnieuw." };
   }

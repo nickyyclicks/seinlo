@@ -6,9 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { originFromHeaders } from "@/lib/url";
 import { AuditsView } from "./AuditsView";
 
-export const metadata = { title: "Websitechecks | Seinlo" };
-// A check runs Google Lighthouse twice and can take up to a minute.
-export const maxDuration = 120;
+export const metadata = { title: "Audits en voorstellen | Seinlo" };
+// Reading the website, an optional Lighthouse measurement and writing the proposal can take a few minutes.
+export const maxDuration = 300;
 
 export default async function AuditsPage() {
   const { agency } = await getSession();

@@ -1,5 +1,9 @@
 "use server";
 
+import { ensureSignalFit } from "@/lib/ai/signal-fit";
+import { makePainPoints } from "@/lib/ai/pain-points";
+import { readCompanySite } from "@/lib/discovery/site";
+import { fitMapFor } from "@/lib/scoring/fit";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
@@ -32,9 +36,14 @@ export async function generateOutreach(leadId: string): Promise<GenerateResult> 
   if (detail.company.doNotContact) return fail("Dit bedrijf wil niet benaderd worden. Seinlo schrijft hier geen bericht voor.");
 
   const { data: profileRow } = await db.from("agency_profiles").select(`${PROFILE_COLUMNS}, writing_sample`).eq("agency_id", agency.id).maybeSingle();
-  const profile = profileFromRow(profileRow as Record<string, unknown> | null);
-  const facts = buildFacts({ ...detail, services: profile.services });
-  if (!signalFactIds(facts).length) return fail("Er zijn nu geen actuele signalen of pijnpunten. Seinlo schrijft alleen berichten die daarop gebaseerd zijn.");
+  const profile = (await ensureSignalFit(agency.id, profileFromRow(profileRow as Record<string, unknown> | null))).profile;
+  // Pain points tied to the agency's services, made now when the lead has none yet.
+  if (!detail.lead.painPoints.length && detail.company.website && !detail.company.doNotContact) {
+    const site = await readCompanySite(detail.company.website).catch(() => null);
+    if (site?.ok) detail.lead.painPoints = await makePainPoints({ agencyId: agency.id, companyId: detail.company.id, companyName: detail.company.name, profile, match: detail.lead.buyerType ? { buyerType: detail.lead.buyerType, need: detail.lead.need } : null, pages: site.pages });
+  }
+  const facts = buildFacts({ ...detail, services: profile.services, fit: fitMapFor(profile) });
+  if (!signalFactIds(facts).length) return fail("Seinlo vond bij dit bedrijf nog geen signaal of pijnpunt dat past bij je diensten. Seinlo schrijft alleen berichten die daarop gebaseerd zijn.");
 
   // Limits: the plan's monthly number of drafts for the agency, and a daily cap per person.
   const now = new Date();

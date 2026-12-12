@@ -37,6 +37,7 @@ export function Onboarding({ agencyName, initial, aiAvailable }: { agencyName: s
   const editing = Boolean(initial.onboarded_at);
   const start: ProfileInput = { ...initial };
   delete (start as Partial<AgencyProfile>).onboarded_at;
+  delete (start as Partial<AgencyProfile>).signal_fit;
   const [step, setStep] = useState<"website" | "review">(editing ? "review" : "website");
   const [profile, setProfile] = useState<ProfileInput>(start);
   const [analysis, setAnalysis] = useState<Done | null>(null);

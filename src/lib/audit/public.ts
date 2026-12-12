@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { AuditResult } from "./build";
+import type { ProposalResult } from "./proposal";
 import type { Screenshots } from "./run";
 
 // The public website check page: anyone with the link can open it, without logging in.
@@ -14,7 +15,8 @@ export type PublicAudit = {
   url: string;
   companyName: string | null;
   createdAt: string;
-  result: AuditResult;
+  // version 1: the earlier website check; version 2: an audit and proposal.
+  result: AuditResult | ProposalResult;
   screenshots: Screenshots;
   agency: { name: string; color: string | null; logo: string | null; email: string | null; phone: string | null; website: string | null };
 };
@@ -25,7 +27,8 @@ export async function loadPublicAudit(token: string): Promise<PublicAudit | null
   if (!TOKEN.test(token)) return null;
   const db = createAdminClient();
   const { data: a } = await db.from("audits").select("id, agency_id, url, company_name, created_at, results, screenshots").eq("public_token", token).maybeSingle();
-  if (!a || (a.results as AuditResult | null)?.version !== 1) return null;
+  const version = (a?.results as { version?: number } | null)?.version;
+  if (!a || (version !== 1 && version !== 2)) return null;
   const [{ data: agency }, { data: profile }] = await Promise.all([
     db.from("agencies").select("name").eq("id", a.agency_id).maybeSingle(),
     db.from("agency_profiles").select("brand_color, logo_data, contact_email, contact_phone, website").eq("agency_id", a.agency_id).maybeSingle(),
@@ -37,7 +40,7 @@ export async function loadPublicAudit(token: string): Promise<PublicAudit | null
     url: a.url as string,
     companyName: (a.company_name as string | null) ?? null,
     createdAt: a.created_at as string,
-    result: a.results as AuditResult,
+    result: a.results as AuditResult | ProposalResult,
     screenshots: { mobile: shots.mobile ?? null, desktop: shots.desktop ?? null },
     agency: {
       name: (agency?.name as string | undefined) ?? "",

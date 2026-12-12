@@ -1,5 +1,6 @@
-import { painPointsFromRow, type PainPoint } from "@/lib/brief/pain";
 import "server-only";
+import { painPointsFromRow, type PainPoint } from "@/lib/brief/pain";
+import { fitMapFor, fits } from "@/lib/scoring/fit";
 import type { CompanyProfile } from "@/lib/discovery/read-company";
 import type { Brief } from "@/lib/brief/shape";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -27,7 +28,7 @@ export async function listLeads(db: SupabaseClient, agencyId: string): Promise<L
     id: string; company_id: string; score: number; reason: string; status: LeadStatus; signal_ids: string[]; shortlisted_on: string;
     status_changed_at: string; assigned_to: string | null; deal_value_cents: number | null; company: CompanyCols | null;
   }[];
-  const types = await signalTypes(db, rows.flatMap((r) => r.signal_ids));
+  const [types, fitMap] = await Promise.all([signalTypes(db, rows.flatMap((r) => r.signal_ids)), agencyFit(db, agencyId)]);
   return rows.filter((r) => r.company).map((r) => ({
     id: r.id,
     companyId: r.company_id,
@@ -36,12 +37,18 @@ export async function listLeads(db: SupabaseClient, agencyId: string): Promise<L
     status: r.status,
     name: r.company!.name,
     place: r.company!.municipality ?? r.company!.city ?? "",
-    signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN.includes(t)))],
+    signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN.includes(t) && fits(fitMap, t)))],
     shortlistedOn: r.shortlisted_on,
     statusChangedAt: r.status_changed_at,
     assignedTo: r.assigned_to,
     dealValueCents: r.deal_value_cents,
   }));
+}
+
+// Which signals fit the agency's services: signals that do not fit are never shown.
+export async function agencyFit(db: SupabaseClient, agencyId: string) {
+  const { data } = await db.from("agency_profiles").select("services, signal_fit").eq("agency_id", agencyId).maybeSingle();
+  return fitMapFor({ services: (data?.services as string[] | null) ?? [], signal_fit: data?.signal_fit ?? null });
 }
 
 async function signalTypes(db: SupabaseClient, ids: string[]) {
@@ -117,6 +124,7 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
   const fieldSources = Object.fromEntries(Object.entries(company.field_sources ?? {})
     .filter(([, v]) => v && typeof v.source === "string").map(([k, v]) => [k, v.source as string]));
 
+  const fitMap = await agencyFit(db, agencyId);
   return {
     lead: {
       id: lead.id, score: lead.score, reason: lead.reason, status: lead.status, feedback: lead.feedback, notes: lead.notes ?? "",
@@ -137,7 +145,7 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
       brief: brief ? { ...(brief.data as Brief), madeAt: brief.updated_at as string } : null,
     },
     signals: ((sig ?? []) as { id: string; type: SignalType; summary: string; confidence: number; source_name: string; source_url: string; detected_at: string; last_seen_at: string | null; resolved_at: string | null; evidence: unknown }[])
-      .filter((s) => SHOWN.includes(s.type))
+      .filter((s) => SHOWN.includes(s.type) && fits(fitMap, s.type))
       .map((s) => ({
         id: s.id, type: s.type, summary: s.summary, confidence: Number(s.confidence ?? 0), sourceName: s.source_name, sourceUrl: s.source_url,
         detectedAt: s.detected_at, lastSeenAt: s.last_seen_at ?? s.detected_at, resolvedAt: s.resolved_at, evidence: evidenceOf(s.evidence, s.source_url),

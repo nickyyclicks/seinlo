@@ -3,7 +3,7 @@ const C = require("../.build/lib/outreach/check.js");
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", m); };
 
 const sig = (o) => ({ id: "x", type: "speed", summary: "", confidence: 0.8, sourceName: "Website", sourceUrl: "https://www.debrug.nl/", detectedAt: "2026-12-04T08:00:00Z", lastSeenAt: "2026-12-10T08:00:00Z", resolvedAt: null, evidence: [], ...o });
-const facts = F.buildFacts({
+const facts = F.buildFacts({ services: ["Webdesign", "SEO"],
   company: { name: "Eetcafé De Brug", place: "Groningen", province: "Groningen", sectors: ["horeca", "cafes"], website: "debrug.nl" },
   signals: [
     sig({ id: "a", type: "seo", confidence: 0.6, summary: "De homepage mist een omschrijving voor Google.", evidence: [{ label: "Geen meta description", url: "https://www.debrug.nl/" }] }),

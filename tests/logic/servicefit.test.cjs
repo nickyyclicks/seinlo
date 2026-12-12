@@ -37,7 +37,7 @@ const withVideo = S.scoreLead({ agency: agency(["Videoproductie"]), company, sig
 ok(!withVideo.excluded && withVideo.reason.startsWith("Geen video") && !withVideo.reason.includes("traag"), "video agency: the reason talks about video, not page speed");
 const web = S.scoreLead({ agency: agency(["Webdesign"]), company, signals: [sig("speed", "De homepage laadt traag")], feedback: {}, now });
 ok(!web.excluded && web.score > 0, "a web agency still gets page speed leads");
-ok(!S.scoreLead({ agency: agency([]), company, signals: [sig("speed", "x")], feedback: {}, now }).excluded, "services not filled in yet: every signal still counts");
+ok(S.scoreLead({ agency: agency(["Maatwerk software"]), company, signals: [sig("speed", "x")], feedback: {}, now }).excluded === "geen signaal dat past bij je diensten", "services Seinlo does not understand: website signals do not count");
 
 // ---- Messages start with the fitting signal ----
 const ds = (type, confidence, summary) => ({ id: type, type, summary, confidence, sourceName: "Website", sourceUrl: "https://bakkerij.nl/", detectedAt: now.toISOString(), lastSeenAt: now.toISOString(), resolvedAt: null, evidence: [] });

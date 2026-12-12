@@ -85,7 +85,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
                   <li key={p.text}>
                     <p className="sn-body">{p.text}</p>
                     <p className="sn-body-s sn-muted">
-                      {p.why}{" "}
+                      {p.service && <>Past bij: {p.service}. </>}{p.why}{" "}
                       {p.url && (
                         <a className="sn-link" href={p.url} target="_blank" rel="noopener noreferrer nofollow">
                           Bron<span className="sn-visually-hidden"> (opent in nieuw venster)</span>
@@ -95,7 +95,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
                   </li>
                 ))}
               </ul>
-              <p className="sn-body-s sn-muted">Vermoedens van Seinlo, op basis van hun website en de signalen. Check ze voordat je ze noemt.</p>
+              <p className="sn-body-s sn-muted">Vermoedens van Seinlo, gekoppeld aan je eigen diensten en gebaseerd op hun website. Check ze voordat je ze noemt.</p>
             </section>
           )}
 
@@ -105,7 +105,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
             <div className="sn-section"><h2 id="h-signals" className="sn-section__title">Signalen</h2></div>
             <RefreshButton leadId={lead.id} checkedAt={company.websiteCheckedAt} blocked={company.doNotContact || !company.website} />
             {open.length === 0 ? (
-              <div className="sn-card"><p className="sn-body sn-muted">Er zijn op dit moment geen actuele signalen voor dit bedrijf.</p></div>
+              <div className="sn-card"><p className="sn-body sn-muted">Er zijn op dit moment geen signalen die passen bij je diensten.</p></div>
             ) : (
               open.map((s) => <SignalCard key={s.id} s={s} />)
             )}

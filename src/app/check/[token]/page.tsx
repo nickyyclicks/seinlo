@@ -10,11 +10,12 @@ type Props = { params: Promise<{ token: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const audit = await loadPublicAudit((await params).token);
-  if (!audit) return { title: "Websitecheck", robots: { index: false, follow: false } };
+  if (!audit) return { title: "Voorstel", robots: { index: false, follow: false } };
   const subject = audit.companyName ?? hostOf(audit.url);
+  const proposal = audit.result.version === 2;
   return {
-    title: `Websitecheck ${subject}${audit.agency.name ? ` | ${audit.agency.name}` : ""}`,
-    description: `Resultaten van de websitecheck van ${hostOf(audit.url)}: snelheid, mobiel gebruik en vindbaarheid.`,
+    title: `${proposal ? "Voorstel voor" : "Websitecheck"} ${subject}${audit.agency.name ? ` | ${audit.agency.name}` : ""}`,
+    description: proposal ? `Audit en voorstel van ${audit.agency.name || "het bureau"} voor ${subject}.` : `Resultaten van de websitecheck van ${hostOf(audit.url)}: snelheid, mobiel gebruik en vindbaarheid.`,
     robots: { index: false, follow: false, nocache: true },
     // The link itself is the key to this page, so it is never passed on to sites linked from here.
     referrer: "no-referrer",

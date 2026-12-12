@@ -33,7 +33,7 @@ export const DIMENSION_LABELS: Record<Dimension, string> = {
   sector: "Branche",
   size: "Aantal medewerkers",
   score: "Score van Seinlo",
-  audit: "Websitecheck",
+  audit: "Audit en voorstel",
 };
 
 export const VALUE_LABELS: Record<Dimension, Record<string, string>> = {
@@ -46,7 +46,7 @@ export const VALUE_LABELS: Record<Dimension, Record<string, string>> = {
   },
   size: { "1": "1 persoon", "2-9": "2 tot 10", "10-49": "10 tot 50", "50-249": "50 tot 250", "250+": "250 of meer" },
   score: { "85-100": "85 tot 100", "70-84": "70 tot 85", "50-69": "50 tot 70", "0-49": "Onder de 50" },
-  audit: { viewed: "Websitecheck bekeken door de klant", made: "Websitecheck gemaakt, niet bekeken", none: "Geen websitecheck" },
+  audit: { viewed: "Voorstel bekeken door de klant", made: "Voorstel gemaakt, niet bekeken", none: "Geen voorstel" },
 };
 
 const ORDER: Record<Dimension, string[]> = {

@@ -1,5 +1,9 @@
 "use server";
 
+import { ensureSignalFit } from "@/lib/ai/signal-fit";
+import { makePainPoints } from "@/lib/ai/pain-points";
+import { readCompanySite } from "@/lib/discovery/site";
+import { fitMapFor } from "@/lib/scoring/fit";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
@@ -51,12 +55,17 @@ export async function generateDealPlan(leadId: string): Promise<ActionResult> {
   if ((today ?? 0) >= PLANS_PER_USER_PER_DAY) return fail("Je hebt vandaag al veel stappenplannen gemaakt. Probeer het morgen opnieuw.");
 
   const { data: row } = await db.from("agency_profiles").select(PROFILE_COLUMNS).eq("agency_id", agency.id).maybeSingle();
-  const profile = profileFromRow(row as Record<string, unknown> | null);
+  const profile = (await ensureSignalFit(agency.id, profileFromRow(row as Record<string, unknown> | null))).profile;
+  // Pain points tied to the agency's services, made now when the lead has none yet.
+  if (!detail.lead.painPoints.length && detail.company.website) {
+    const site = await readCompanySite(detail.company.website).catch(() => null);
+    if (site?.ok) detail.lead.painPoints = await makePainPoints({ agencyId: agency.id, companyId: detail.company.id, companyName: detail.company.name, profile, match: detail.lead.buyerType ? { buyerType: detail.lead.buyerType, need: detail.lead.need } : null, pages: site.pages });
+  }
 
   let plan;
   try {
     plan = await writeDealPlan({
-      facts: buildFacts({ ...detail, services: profile.services }),
+      facts: buildFacts({ ...detail, services: profile.services, fit: fitMapFor(profile) }),
       brief: detail.company.brief,
       start: amsterdamDay(),
       writer: {

@@ -131,9 +131,9 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
       {agency && (
         <section className="sn-stack sn-stack--s" aria-labelledby="h-brand">
           <div className="sn-section">
-            <h2 id="h-brand" className="sn-section__title">Huisstijl voor websitechecks</h2>
+            <h2 id="h-brand" className="sn-section__title">Huisstijl voor voorstellen</h2>
           </div>
-          <p className="sn-body-s sn-muted">Je websitechecks verschijnen in je eigen logo en kleur, met je contactgegevens eronder.</p>
+          <p className="sn-body-s sn-muted">Je audits en voorstellen verschijnen in je eigen logo en kleur, met je contactgegevens eronder.</p>
           <BrandingForm
             color={(brandRow?.brand_color as string | null) ?? null}
             logo={(brandRow?.logo_data as string | null) ?? null}

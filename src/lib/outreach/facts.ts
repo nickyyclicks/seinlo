@@ -5,8 +5,8 @@
 
 import type { DetailSignal } from "@/lib/leads-shared";
 import type { PainPoint } from "@/lib/brief/pain";
-import { readServices, sectorName } from "@/lib/scoring/dictionaries";
-import { serviceRelevance, FIT } from "@/lib/scoring/score";
+import { sectorName } from "@/lib/scoring/dictionaries";
+import { FIT, fitMapFor, type FitMap, type FitType } from "@/lib/scoring/fit";
 
 export type Fact = { id: string; text: string; url?: string };
 
@@ -15,6 +15,8 @@ export type FactInput = {
   signals: DetailSignal[];
   // The agency's services: signals that fit them come first, signals that do not fit are left out.
   services?: string[];
+  // Which signals fit the agency (from fitMapFor). Without it, the services are used.
+  fit?: FitMap;
   // Why this company may fit the agency (from the search) and suggested pain points. Suggestions only.
   lead?: { buyerType: string | null; need: string | null; painPoints: PainPoint[] };
 };
@@ -51,11 +53,10 @@ export function buildFacts(input: FactInput): Fact[] {
 
   // Signals that fit the agency's work first, then the strongest and most recent; at most four, so the
   // message stays focused. A signal that does not fit the agency's services is left out when others fit.
-  const kinds = readServices(input.services ?? []);
-  const fit = (s: DetailSignal) => serviceRelevance(s.type, kinds);
-  const openAll = input.signals.filter((s) => !s.resolvedAt);
-  const fitting = openAll.filter((s) => fit(s) >= FIT);
-  const open = (fitting.length ? fitting : openAll)
+  const map = input.fit ?? fitMapFor({ services: input.services ?? [] });
+  const fit = (s: DetailSignal) => map[s.type as FitType] ?? 0;
+  // Only signals that fit the agency's services: nothing it cannot solve itself goes into a message.
+  const open = input.signals.filter((s) => !s.resolvedAt && fit(s) >= FIT)
     .sort((a, b) => fit(b) * b.confidence - fit(a) * a.confidence || b.lastSeenAt.localeCompare(a.lastSeenAt))
     .slice(0, 4);
 
@@ -72,7 +73,7 @@ export function buildFacts(input: FactInput): Fact[] {
   const l = input.lead;
   if (l?.buyerType) add("K1", `Soort klant voor het bureau: ${l.buyerType}${l.need ? `. Inschatting van Seinlo, geen vastgesteld feit: ${l.need}` : ""}`);
   (l?.painPoints ?? []).slice(0, 3).forEach((p, i) => {
-    add(`P${i + 1}`, `Mogelijk pijnpunt (vermoeden van Seinlo, geen vastgesteld feit): ${p.text} Gebaseerd op: ${p.why}`, p.url ?? undefined);
+    add(`P${i + 1}`, `Mogelijk pijnpunt (vermoeden van Seinlo, geen vastgesteld feit)${p.service ? `, past bij de dienst "${p.service}"` : ""}: ${p.text} Gebaseerd op: ${p.why}`, p.url ?? undefined);
   });
   return facts;
 }

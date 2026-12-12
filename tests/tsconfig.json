@@ -39,6 +39,8 @@
     "../src/lib/tasks/shape.ts",
     "../src/lib/signals/detectors/media.ts",
     "../src/lib/brief/pain.ts",
+    "../src/lib/scoring/fit.ts",
+    "../src/lib/audit/proposal.ts",
     "../src/lib/agency-profile.ts"
   ]
 }

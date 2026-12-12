@@ -19,7 +19,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 70,
     highlight: false,
     limits: { users: 1, leadsPerSearch: 5, trackedCompanies: 10, auditsPerMonth: 5, aiMessagesPerMonth: 10, dealPlansPerMonth: 3, tenders: false },
-    features: ["Elke week 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 websitechecks per maand", "1 provincie"],
+    features: ["Elke week 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 audits en voorstellen per maand", "1 provincie"],
   },
   {
     id: "freelancer",
@@ -28,7 +28,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 240,
     highlight: true,
     limits: { users: 1, leadsPerSearch: 10, trackedCompanies: 50, auditsPerMonth: 20, aiMessagesPerMonth: 50, dealPlansPerMonth: 20, tenders: false },
-    features: ["Elke week 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 websitechecks per maand", "1 provincie"],
+    features: ["Elke week 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 audits en voorstellen per maand", "1 provincie"],
   },
   {
     id: "agency",
@@ -37,7 +37,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 640,
     highlight: false,
     limits: { users: 5, leadsPerSearch: 15, trackedCompanies: 500, auditsPerMonth: null, aiMessagesPerMonth: null, dealPlansPerMonth: null, tenders: true },
-    features: ["Elke week 15 nieuwe bedrijven, 5 gebruikers", "Onbeperkt stappenplannen", "Onbeperkt checks en berichten", "Heel Nederland en aanbestedingen"],
+    features: ["Elke week 15 nieuwe bedrijven, 5 gebruikers", "Onbeperkt stappenplannen", "Onbeperkt voorstellen en berichten", "Heel Nederland en aanbestedingen"],
   },
 ];
 

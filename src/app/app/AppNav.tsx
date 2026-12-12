@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Columns3, Gauge, ListChecks, Sun, TrendingUp, User } from "lucide-react";
+import { CalendarDays, Columns3, FileText, ListChecks, Sun, TrendingUp, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
 // Only pages that exist are listed. On phones, Profiel moves to the top line so the bottom bar keeps six items.
@@ -11,7 +11,7 @@ const ITEMS = [
   { href: "/app/leads", label: "Leads", Icon: ListChecks },
   { href: "/app/pijplijn", label: "Pijplijn", Icon: Columns3 },
   { href: "/app/planning", label: "Planning", Icon: CalendarDays },
-  { href: "/app/websitechecks", label: "Checks", Icon: Gauge },
+  { href: "/app/websitechecks", label: "Audits", Icon: FileText },
   { href: "/app/resultaten", label: "Resultaten", Icon: TrendingUp },
   { href: "/app/profiel", label: "Profiel", Icon: User, phone: false },
 ] as { href: string; label: string; Icon: typeof Sun; phone?: false }[];

@@ -96,7 +96,11 @@ How it stays honest:
 
 Writing style: **Profiel → Schrijfstijl** stores the default je or u, a few words about the tone, and optionally a message the user wrote themselves; Claude follows its sentence length and word choice but not its content. Limits: Start 10, Freelancer 50 drafts per month per agency, Bureau unlimited (a trial uses the chosen plan, at most Freelancer), and at most 25 per person per day. Database: `20261215000000_outreach.sql`. Code: `src/lib/outreach/`, `src/app/app/leads/[id]/Outreach.tsx` and `outreach-actions.ts`.
 
-## Website checks (Phase 8)
+## Audits and proposals (Phase 8, rebuilt as proposals)
+
+**Audits** in the app menu, or the **Audit en voorstel** card on a company page, now makes a proposal instead of a purely technical check: what Seinlo saw on the company's website, what it may mean for them, and what the agency can do with its own services (`src/lib/ai/proposal.ts`, Claude Opus; checked by `cleanProposal` in `src/lib/audit/proposal.ts`: only the agency's own services, no numbers that are not in the facts or pages). The Lighthouse measurement is added only for agencies whose services fit speed or SEO. Stored as `results.version = 2`; old checks (version 1) still open with the old report.
+
+### The earlier website check
 
 **Checks** in the app menu (`/app/websitechecks`), or the **Websitecheck** card on a company page, runs a real check of a prospect's homepage and gives a public link to a report in the agency's own logo and colour. Seinlo sends nothing; the user shares the link themselves.
 
@@ -105,7 +109,7 @@ What is measured (`src/lib/audit/`), with no AI involved:
 - Seinlo's own reading of the homepage (the Phase 4 `inspectWebsite`, so robots.txt is respected): https and redirect, title, description, h1, noindex, alt texts, language, canonical, structured data, Open Graph, sitemap and server response time.
 - `build.ts` turns this into checks with a status (good, could be better, needs attention, not measured) and up to three recommendations from fixed Dutch templates that quote the measured value and the threshold. Fewer than three are shown when the site has fewer problems. What could not be measured is marked as such, never guessed.
 
-The public page is `/check/[token]` (a 64-character random code; not indexed by search engines; no referrer passed on). Branding comes from **Profiel → Huisstijl voor websitechecks**: logo (PNG, JPG or WebP up to 300 kB), colour, website, e-mail and phone. Light colours are kept out of text automatically so the page stays readable.
+The public page is `/check/[token]` (a 64-character random code; not indexed by search engines; no referrer passed on). Branding comes from **Profiel → Huisstijl voor voorstellen**: logo (PNG, JPG or WebP up to 300 kB), colour, website, e-mail and phone. Light colours are kept out of text automatically so the page stays readable.
 
 View tracking: each visit by a person counts once per half hour. Link previews and bots don't count, and nor do logged-in members of the agency (they see a note instead). No IP address is stored, only a one-way code. The list shows how often and when a check was last opened.
 
@@ -162,3 +166,5 @@ Database: `20261220000000_plan_start.sql` (adds the Start plan; its own file bec
 **Leads follow the agency's services.** Two more signals are read from a company's homepage: **Geen video** (no video and no YouTube, Vimeo or TikTok link) and **Social media** (fewer than two links to Instagram, Facebook, LinkedIn or TikTok). Video, film, animation, drone work and photography count as their own service ("video"). A company only becomes a lead when at least one of its signals fits the agency's services (`FIT` in `src/lib/scoring/score.ts`); page speed and SEO barely count for a video agency. The web search is told to think from the services, and first messages and deal plans lead with the signal that fits. Database: `20261220000200_media_signals.sql`. Code: `src/lib/signals/detectors/media.ts`.
 
 **Leads by who buys the work.** The agency profile has "Soorten bedrijven die je diensten kopen" (`buyer_types`, suggested by the website analysis, e.g. trouwlocaties for a photographer) and a switch "Alleen bedrijven uit deze sectoren" (`sectors_only`). The web search looks for those kinds of businesses and says per company which kind it is and why it may need the agency; that alone makes a company a lead (`BuyerMatch` in `score.ts`), signals add to it. With `sectors_only`, companies from other recognised sectors are left out. Each new lead gets 2 or 3 suggested pain points (`src/lib/ai/pain-points.ts`, Claude Haiku, from the pages already read), shown as "Mogelijke pijnpunten" and given to first messages as suggestions (P facts) that must be phrased as a question. Database: `20261220000300_buyer_types.sql`.
+
+**Only what the agency itself can solve.** Claude Haiku judges once per list of services which kinds of signal fit the agency (`src/lib/ai/signal-fit.ts`, stored as `agency_profiles.signal_fit`; judged again when the services change, and then all leads are scored again with `rescoreLeads`). Signals that do not fit are not scored, not shown on lead pages or lists, and never go into messages, deal plans or proposals (`src/lib/scoring/fit.ts`). Services Seinlo does not recognise and that have no AI judgement yet count as not fitting. Pain points name the agency service that solves them; others are dropped. Database: `20261220000400_signal_fit.sql`.

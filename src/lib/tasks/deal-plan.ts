@@ -40,7 +40,9 @@ const SYSTEM = `Je helpt een Nederlands marketingbureau of een freelancer om een
 Het plan:
 - 5 tot 8 stappen in een logische volgorde met een rustig tempo, verspreid over 3 tot 5 weken: eerste contact, opvolgen, een gesprek, een voorstel, opvolgen van het voorstel en afronden.
 - Elke stap heeft één soort: email, call (bellen), linkedin (zelf een verzoek of bericht sturen op LinkedIn), meeting (gesprek of videocall), proposal (voorstel of offerte maken en sturen), visit (langsgaan), other.
-- Stem het plan af op dit bedrijf: de signalen, wat de website over het bedrijf zegt en welke dienst van het bureau het best aansluit. Een lokale winkel of horecazaak kun je ook bezoeken; een kantoor eerder bellen.
+- Stem het plan af op dit bedrijf en op de diensten van de afzender: de signalen, de mogelijke pijnpunten, wat de website over het bedrijf zegt en welke dienst van de afzender het best aansluit. Alles in het plan en in de e-mails gaat over wat de afzender zelf met zijn diensten kan doen. Noem nooit problemen die de afzender niet oplost, ook niet als tip.
+- Mogelijke pijnpunten (P) en de inschatting bij het soort klant (K1) zijn vermoedens. Breng ze in e-mails als vraag of voorzichtige observatie.
+- Bij een voorstelstap (proposal) kan de gebruiker in Seinlo een audit en voorstel maken voor dit bedrijf. Een lokale winkel of horecazaak kun je ook bezoeken; een kantoor eerder bellen.
 - Geef bij elke stap kort waarom, en waar het helpt een praktische tip (wat je meeneemt naar het gesprek, wat je in het voorstel zet, hoe je reageert op twijfel).
 - Schrijf bij elke e-mailstap de e-mail uit. Bij andere stappen geen e-mail.
 

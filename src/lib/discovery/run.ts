@@ -6,7 +6,8 @@ import { validateFacts } from "@/lib/data/facts";
 import { findCandidates, SearchError, type FoundCandidate } from "@/lib/ai/find-companies";
 import { makeCompanyBrief } from "@/lib/ai/company-brief";
 import { sectorGroup } from "@/lib/scoring/dictionaries";
-import { addLeads, scoreCompanies } from "@/lib/scoring/engine";
+import { addLeads, rescoreLeads, scoreCompanies } from "@/lib/scoring/engine";
+import { ensureSignalFit } from "@/lib/ai/signal-fit";
 import type { BuyerMatch } from "@/lib/scoring/score";
 import { makePainPoints } from "@/lib/ai/pain-points";
 import { runSignalDetection } from "@/lib/signals/engine";
@@ -59,7 +60,9 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
     const { data: agency, error } = await db.from("agencies").select(`name, plan, chosen_plan, agency_profiles(${PROFILE_COLUMNS})`).eq("id", agencyId).single();
     if (error || !agency) throw new Error("Bureau niet gevonden.");
     const row = agency.agency_profiles as unknown as Record<string, unknown> | Record<string, unknown>[] | null;
-    const profile = profileFromRow(Array.isArray(row) ? row[0] ?? null : row);
+    const judged = await ensureSignalFit(agencyId, profileFromRow(Array.isArray(row) ? row[0] ?? null : row));
+    const profile = judged.profile;
+    if (judged.changed) await rescoreLeads(db, agencyId, profile);
     const limit = limitsFor(agency as unknown as Agency).leadsPerSearch;
 
     const { data: run } = await db.from("discovery_runs").select("focus").eq("id", runId).maybeSingle();
@@ -79,7 +82,7 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
     for (let i = 0; i < leads.length; i += 3) {
       await Promise.all(leads.slice(i, i + 3).flatMap((l) => [
         makeCompanyBrief(l.companyId, l.name, sites.get(l.companyId) ?? []),
-        makePainPoints({ agencyId, companyId: l.companyId, companyName: l.name, services: profile.services, match: matches.get(l.companyId) ?? null, pages: sites.get(l.companyId) ?? [] }),
+        makePainPoints({ agencyId, companyId: l.companyId, companyName: l.name, profile, match: matches.get(l.companyId) ?? null, pages: sites.get(l.companyId) ?? [] }),
       ]));
     }
 

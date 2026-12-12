@@ -1,5 +1,7 @@
 "use server";
 
+import { ensureSignalFit } from "@/lib/ai/signal-fit";
+import { makePainPoints } from "@/lib/ai/pain-points";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
@@ -36,14 +38,15 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
   }
 
   const { data: row } = await db.from("agency_profiles").select(PROFILE_COLUMNS).eq("agency_id", agency.id).maybeSingle();
-  const profile = profileFromRow(row as Record<string, unknown> | null);
+  const profile = (await ensureSignalFit(agency.id, profileFromRow(row as Record<string, unknown> | null))).profile;
   try {
     const report = await runSignalDetection({ companyIds: [lead.company_id as string], force: true, limit: 1 });
     const admin = createAdminClient();
     const match = lead.buyer_type ? new Map([[lead.company_id as string, { buyerType: lead.buyer_type as string, need: (lead.need as string | null) ?? null }]]) : undefined;
     const [s] = await scoreCompanies(admin, agency.id, profile, [lead.company_id as string], match);
     if (s) await admin.from("leads").update({ score: s.score, reason: s.reason, signal_ids: s.signalIds, score_id: s.scoreId }).eq("id", leadId);
-    await refreshBrief(lead.company_id as string, company.name, company.website_domain);
+    const read = await refreshBrief(lead.company_id as string, company.name, company.website_domain);
+    if (read) await makePainPoints({ agencyId: agency.id, companyId: lead.company_id as string, companyName: company.name, profile, match: lead.buyer_type ? { buyerType: lead.buyer_type as string, need: (lead.need as string | null) ?? null } : null, pages: read.pages });
     revalidatePath(`/app/leads/${leadId}`);
     const found = report.signalsNew;
     return { ok: true, message: found ? `Gecontroleerd: ${found} ${found === 1 ? "nieuw signaal" : "nieuwe signalen"} gevonden.` : "Gecontroleerd: geen nieuwe signalen." };
@@ -57,7 +60,8 @@ async function refreshBrief(companyId: string, name: string, domain: string) {
   if (!hasEnv("ANTHROPIC_API_KEY")) return null;
   try {
     const site = await readCompanySite(domain);
-    return site.ok ? await makeCompanyBrief(companyId, name, site.pages) : null;
+    if (!site.ok) return null;
+    return { pages: site.pages, brief: await makeCompanyBrief(companyId, name, site.pages) };
   } catch { return null; }
 }
 
@@ -76,5 +80,5 @@ export async function briefForLead(leadId: string): Promise<{ ok: boolean; messa
   if (brief && Date.now() - new Date(brief.updated_at as string).getTime() < WEEK) return { ok: false, message: "Het profiel is deze week al gemaakt." };
   const made = await refreshBrief(lead.company_id as string, company.name, company.website_domain);
   revalidatePath(`/app/leads/${leadId}`);
-  return made ? { ok: true, message: "Het bedrijfsprofiel staat klaar." } : { ok: false, message: "De website gaf te weinig informatie voor een profiel, of was niet bereikbaar." };
+  return made?.brief ? { ok: true, message: "Het bedrijfsprofiel staat klaar." } : { ok: false, message: "De website gaf te weinig informatie voor een profiel, of was niet bereikbaar." };
 }

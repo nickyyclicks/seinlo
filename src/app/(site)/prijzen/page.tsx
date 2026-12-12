@@ -12,7 +12,7 @@ const ROWS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
   ["Gebruikers", "1", "1", "5"],
   ["Nieuwe bedrijven per week", "5", "10", "15"],
   ["Stappenplannen van eerste contact tot deal", "3 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
-  ["Websitechecks in je huisstijl", "5 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
+  ["Audits en voorstellen in je huisstijl", "5 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
   ["AI-berichten", "10 per maand", "50 per maand", "Onbeperkt (redelijk gebruik)"],
   ["Regio", "1 provincie", "1 provincie", "Heel Nederland"],
   ["Aanbestedingen (TenderNed)", "—", "—", yes],

@@ -70,6 +70,24 @@ export async function scoreCompanies(db: SupabaseClient, agencyId: string, profi
   return out.sort((a, b) => b.score - a.score);
 }
 
+// Scores all of an agency's leads again (after the fit with its services was judged anew), so lists,
+// reasons and signals follow the current services. Leads keep the kind of client they were found as.
+export async function rescoreLeads(db: SupabaseClient, agencyId: string, profile: AgencyProfile): Promise<number> {
+  const { data } = await db.from("leads").select("id, company_id, buyer_type, need").eq("agency_id", agencyId).limit(300);
+  const rows = (data ?? []) as { id: string; company_id: string; buyer_type: string | null; need: string | null }[];
+  if (!rows.length) return 0;
+  const matches = new Map<string, BuyerMatch>();
+  for (const r of rows) if (r.buyer_type) matches.set(r.company_id, { buyerType: r.buyer_type, need: r.need });
+  const scored = await scoreCompanies(db, agencyId, profile, rows.map((r) => r.company_id), matches);
+  for (const s of scored) {
+    await db.from("leads").update({
+      score: s.score, score_id: s.scoreId, signal_ids: s.signalIds,
+      reason: s.excluded ? "Seinlo vond bij dit bedrijf nog geen signaal dat past bij je diensten." : s.reason,
+    }).eq("agency_id", agencyId).eq("company_id", s.companyId);
+  }
+  return scored.length;
+}
+
 // New leads from a search: the best companies with a reason that fits the agency (a fitting signal, or
 // being the kind of business that buys its services), up to the plan's number per search. Companies already a lead for this agency are skipped.
 export async function addLeads(db: SupabaseClient, agencyId: string, scored: Scored[], limit: number, discoveryRunId: string): Promise<Scored[]> {

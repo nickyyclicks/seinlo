@@ -35,16 +35,17 @@ export type ProfileInput = {
   whole_country: boolean;
   analysis_id: string | null;
 };
-export type AgencyProfile = ProfileInput & { onboarded_at: string | null };
+// signal_fit: which signals fit the agency's services, judged by AI (see src/lib/scoring/fit.ts).
+export type AgencyProfile = ProfileInput & { onboarded_at: string | null; signal_fit: unknown };
 
 export const PROFILE_COLUMNS =
-  "website, services, target_audience, positioning, tone, default_formality, ideal_clients, ideal_sectors, sectors_only, buyer_types, ideal_sizes, provinces, whole_country, analysis_id, onboarded_at";
+  "website, services, target_audience, positioning, tone, default_formality, ideal_clients, ideal_sectors, sectors_only, buyer_types, ideal_sizes, provinces, whole_country, analysis_id, onboarded_at, signal_fit";
 
 export function emptyProfile(): AgencyProfile {
   return {
     website: "", services: [], target_audience: "", positioning: "", tone: "", default_formality: "je",
     ideal_clients: "", ideal_sectors: [], sectors_only: false, buyer_types: [], ideal_sizes: [], provinces: [], whole_country: false,
-    analysis_id: null, onboarded_at: null,
+    analysis_id: null, onboarded_at: null, signal_fit: null,
   };
 }
 

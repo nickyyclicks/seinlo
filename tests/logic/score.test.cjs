@@ -53,6 +53,6 @@ ok(run({ company: { ...company, province: "Limburg" } }).excluded?.includes("wer
 ok(run({ signals: [] }).excluded === "geen actuele signalen", "no signals excludes");
 ok(run({ company: { ...company, website_domain: "bureau-noord.nl" } }).excluded === "dit is je eigen bedrijf", "the agency itself is never a lead");
 ok(run({ company: { ...company, is_active: false } }).score === 0, "inactive company scores 0");
-ok(!run({ agency: { ...agency, services: [] } }).excluded && run({ agency: { ...agency, services: [] } }).parts[0].lines.some(l => l.includes("herkent je diensten")), "unknown services: half weight, with an explanation");
+ok(run({ agency: { ...agency, services: [] } }).excluded === "geen signaal dat past bij je diensten", "services Seinlo does not understand: website signals do not make a lead");
 console.log("\nExample explanation:\n" + a.explanation + "\n\nShort reason: " + a.reason);
 console.log(fails ? fails + " FAILED" : "ALL PASS");

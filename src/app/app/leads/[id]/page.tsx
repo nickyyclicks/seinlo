@@ -14,7 +14,7 @@ import { LeadProfile } from "./LeadProfile";
 
 export const metadata = { title: "Lead | Seinlo" };
 // Writing messages or running a website check can take up to a minute.
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

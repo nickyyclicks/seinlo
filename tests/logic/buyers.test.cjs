@@ -36,9 +36,9 @@ ok(text.includes("Soorten klanten (bedrijven die deze diensten kopen): trouwloca
 // ---- Pain points ----
 const urls = ["https://dehoeve.nl/", "https://dehoeve.nl/trouwen"];
 const pts = P.cleanPainPoints({ pijnpunten: [
-  { tekst: "Mogelijk weinig eigen foto's van bruiloften", waarom: "De trouwpagina toont vooral tekst.", bron: "https://dehoeve.nl/trouwen" },
+  { dienst: "Fotografie", tekst: "Mogelijk weinig eigen foto's van bruiloften", waarom: "De trouwpagina toont vooral tekst.", bron: "https://dehoeve.nl/trouwen" },
   { tekst: "Bel ons op 0612345678 voor info", waarom: "Contactpagina", bron: null },
-  { tekst: "Mogelijk geen video van de locatie", waarom: "Geen video op de homepage.", bron: "https://elders.nl/" },
+  { dienst: "Fotografie", tekst: "Mogelijk geen video van de locatie", waarom: "Geen video op de homepage.", bron: "https://elders.nl/" },
   { tekst: "kort", waarom: "x", bron: null },
 ] }, urls);
 ok(pts.length === 2 && pts[0].url === "https://dehoeve.nl/trouwen" && pts[1].url === null, "pain points: phone numbers and too-short items dropped, unknown sources removed");

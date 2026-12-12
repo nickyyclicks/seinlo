@@ -12,7 +12,8 @@
 
 import type { AgencyProfile } from "@/lib/agency-profile";
 import { COMPANY_SIZES, PROVINCES } from "@/lib/agency-profile";
-import { readSectors, readServices, sectorMatch, sectorName, type ServiceKind } from "./dictionaries";
+import { readSectors, readServices, sectorMatch, sectorName } from "./dictionaries";
+import { FIT, fitIsCurrent, fitMapFor } from "./fit";
 
 export const METHOD_VERSION = "v1";
 
@@ -58,23 +59,7 @@ const TYPE_LABEL: Record<ScoreSignal["type"], string> = { job: "Vacature", speed
 // How strongly each signal type points to a need for outside marketing help (0..1).
 const WEIGHT: Record<ScoreSignal["type"], number> = { tender: 0.95, job: 0.9, speed: 0.8, grow: 0.75, seo: 0.7, video: 0.7, social: 0.65 };
 
-// How well each signal fits each kind of agency work (0..1).
-// A signal below FIT does not fit the agency's work: it is shown, but never makes a company a lead.
-const RELEVANCE: Record<ScoreSignal["type"], Record<ServiceKind, number>> = {
-  speed: { web: 1, seo: 0.6, branding: 0.3, marketing: 0.3, content: 0.2, social: 0.1, communicatie: 0.1, video: 0.05 },
-  seo: { seo: 1, web: 0.7, marketing: 0.6, content: 0.6, communicatie: 0.3, social: 0.2, branding: 0.1, video: 0.1 },
-  job: { marketing: 1, social: 1, content: 0.8, communicatie: 0.8, seo: 0.7, video: 0.6, branding: 0.5, web: 0.4 },
-  grow: { branding: 0.9, web: 0.8, marketing: 0.8, communicatie: 0.7, video: 0.7, content: 0.6, social: 0.6, seo: 0.5 },
-  tender: { communicatie: 0.9, marketing: 0.8, branding: 0.8, web: 0.7, content: 0.7, video: 0.6, social: 0.5, seo: 0.4 },
-  video: { video: 1, social: 0.7, content: 0.6, marketing: 0.5, branding: 0.5, communicatie: 0.4, web: 0.3, seo: 0.1 },
-  social: { social: 1, content: 0.7, video: 0.7, marketing: 0.6, communicatie: 0.5, branding: 0.3, web: 0.2, seo: 0.1 },
-};
-export const FIT = 0.5;
-
-// How well a signal fits the agency's work (0..1). Unknown services: 0.5 for every signal.
-export function serviceRelevance(type: ScoreSignal["type"], kinds: ServiceKind[]): number {
-  return kinds.length ? Math.max(...kinds.map((k) => RELEVANCE[type]?.[k] ?? 0)) : 0.5;
-}
+export { FIT, serviceRelevance } from "./fit";
 
 // Freshness halves after this many days. Events (vacancy, growth) count from when they were first
 // seen; states (website problems) from when they were last confirmed, because they stay true.
@@ -121,14 +106,17 @@ export function scoreLead(input: {
 }): ScoreResult {
   const { agency, company, signals, feedback, now } = input;
   const match = input.match?.buyerType ? input.match : null;
-  const kinds = readServices(agency.services);
-  const relevance = (t: ScoreSignal["type"]) => serviceRelevance(t, kinds);
+  const fitMap = fitMapFor(agency);
+  const understood = fitIsCurrent(agency.signal_fit, agency.services) || readServices(agency.services).length > 0;
+  const relevance = (t: ScoreSignal["type"]) => fitMap[t] ?? 0;
+  // Signals that do not fit the agency's services are ignored completely: not scored, not shown.
+  const fitting = signals.filter((s) => relevance(s.type) >= FIT);
   const excluded = exclusion(agency, company, signals, !!match)
-    ?? (match || signals.some((s) => relevance(s.type) >= FIT) ? null : "geen signaal dat past bij je diensten");
+    ?? (match || fitting.length ? null : "geen signaal dat past bij je diensten");
   if (excluded) return { score: 0, excluded, parts: [], signals: [], explanation: `Geen lead: ${excluded}.`, reason: excluded };
 
   // ---- Signals (max 50) ----
-  const valued = signals.map((s) => {
+  const valued = fitting.map((s) => {
     const hl = HALF_LIFE[s.type];
     const ageDays = Math.max(0, (now.getTime() - new Date(hl.from === "detected" ? s.detected_at : s.last_seen_at).getTime()) / 864e5);
     const freshness = Math.pow(0.5, ageDays / hl.days);
@@ -139,7 +127,7 @@ export function scoreLead(input: {
   const signalLines = valued.map(({ s, freshness, ageDays }) =>
     `${TYPE_LABEL[s.type]}: ${s.summary.replace(/\.$/, "")}. Zekerheid ${pct(s.confidence)}, past ${pct(relevance(s.type))} bij je diensten, actualiteit ${pct(freshness)} (${ageDays < 1 ? "vandaag" : Math.round(ageDays) === 1 ? "1 dag" : `${Math.round(ageDays)} dagen`} ${HALF_LIFE[s.type].from === "detected" ? "geleden gevonden" : "geleden bevestigd"}).`);
   if (match) signalLines.unshift(`Soort klant: ${match.buyerType}, een soort bedrijf dat jouw diensten koopt${match.need ? `. ${match.need.replace(/\.$/, "")}` : ""}.`);
-  if (!kinds.length) signalLines.push("Seinlo herkent je diensten nog niet, dus telt elk signaal half mee. Vul je diensten aan in je profiel.");
+  if (!understood) signalLines.push("Seinlo kent je diensten nog niet goed genoeg om website-signalen mee te tellen. Vul je diensten aan in je profiel.");
 
   // ---- Fit (max 30) ----
   const fitLines: string[] = [];
@@ -175,9 +163,9 @@ export function scoreLead(input: {
   const fitPoints = sector + size + location;
 
   // ---- Evidence (max 15) ----
-  const types = new Set(signals.map((s) => s.type));
-  const sources = new Set(signals.map((s) => s.source_name));
-  const items = signals.reduce((n, s) => n + s.evidence_count, 0);
+  const types = new Set(fitting.map((s) => s.type));
+  const sources = new Set(fitting.map((s) => s.source_name));
+  const items = fitting.reduce((n, s) => n + s.evidence_count, 0);
   const evidencePoints = Math.min(8, types.size * 4) + (sources.size >= 2 ? 4 : 0) + (items >= 3 ? 3 : 0);
   const evidenceLines = [`${types.size} ${types.size === 1 ? "soort signaal" : "soorten signalen"} uit ${sources.size} ${sources.size === 1 ? "bron" : "bronnen"} (${sources.size >= 2 ? "onafhankelijk bevestigd" : "één bron"}), ${items} ${items === 1 ? "bewijsstuk" : "bewijsstukken"}.`];
 

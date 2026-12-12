@@ -76,7 +76,7 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
       <div className="sn-field">
         <label className="sn-field__label" htmlFor="contact_phone">Telefoonnummer</label>
         <input id="contact_phone" name="contact_phone" type="tel" className="sn-input" defaultValue={phone} maxLength={40} placeholder="050 123 45 67" />
-        <span className="sn-field__hint">Deze gegevens staan onderaan elke websitecheck, zodat de ontvanger je kan bereiken.</span>
+        <span className="sn-field__hint">Deze gegevens staan onderaan elk voorstel, zodat de ontvanger je kan bereiken.</span>
       </div>
       <div>
         <button className="sn-btn sn-btn--secondary sn-btn--small" disabled={pending}>{pending ? "Opslaan…" : "Huisstijl opslaan"}</button>

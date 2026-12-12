@@ -3,16 +3,17 @@ import { CircleCheck, CircleHelp, CircleX, Globe, Mail, Phone, TriangleAlert } f
 import { GROUP_LABELS, summary, type Check, type Group, type Status } from "@/lib/audit/build";
 import { brandColor, brandTextColor, textOn } from "@/lib/audit/brand";
 import type { PublicAudit } from "@/lib/audit/public";
+import { ProposalReport } from "./ProposalReport";
 
 // The website check as the recipient sees it. Only shows what was measured.
 
 export const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
-const longDate = (iso: string) => {
+export const longDate = (iso: string) => {
   const d = new Date(iso);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
 export const hostOf = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
-const webHref = (w: string) => (/^https?:\/\//i.test(w) ? w : `https://${w}`);
+export const webHref = (w: string) => (/^https?:\/\//i.test(w) ? w : `https://${w}`);
 
 const STATUS: Record<Status, { word: string; Icon: typeof CircleCheck }> = {
   good: { word: "Goed", Icon: CircleCheck },
@@ -26,7 +27,7 @@ function Pill({ status }: { status: Status }) {
   return <span className={`sn-ac-pill sn-ac-pill--${status}`}><Icon strokeWidth={2} aria-hidden="true" />{word}</span>;
 }
 
-function Score({ label, value, note }: { label: string; value: number | null; note: string }) {
+export function Score({ label, value, note }: { label: string; value: number | null; note: string }) {
   const status: Status = value == null ? "unknown" : value >= 90 ? "good" : value >= 50 ? "warn" : "bad";
   const r = 34;
   const length = 2 * Math.PI * r;
@@ -59,7 +60,9 @@ function CheckRow({ c }: { c: Check }) {
 }
 
 export function AuditReport({ audit, member }: { audit: PublicAudit; member: boolean }) {
-  const { result, agency, screenshots } = audit;
+  if (audit.result.version === 2) return <ProposalReport audit={audit} result={audit.result} member={member} />;
+  const { agency, screenshots } = audit;
+  const result = audit.result;
   const brand = brandColor(agency.color);
   const style = { "--brand": brand, "--on-brand": textOn(brand), "--brand-text": brandTextColor(brand) } as React.CSSProperties;
   const host = hostOf(result.finalUrl);

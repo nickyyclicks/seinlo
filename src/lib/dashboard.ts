@@ -1,6 +1,8 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SignalType } from "@/components/SignalBadge";
+import { agencyFit } from "@/lib/leads";
+import { fits } from "@/lib/scoring/fit";
 
 // Real numbers for the Vandaag screen and the side navigation. Nothing here is invented:
 // with no leads yet every count is 0 and the lists are empty.
@@ -41,6 +43,7 @@ export async function searchLeads(db: SupabaseClient, agencyId: string, runId: s
     company: { name: string; municipality: string | null; website_domain: string | null } | null;
   }[];
   const ids = [...new Set(rows.flatMap((r) => r.signal_ids))];
+  const fitMap = await agencyFit(db, agencyId);
   const types = new Map<string, SignalType>();
   if (ids.length) {
     const { data: sig } = await db.from("signals").select("id, type").in("id", ids);
@@ -56,7 +59,7 @@ export async function searchLeads(db: SupabaseClient, agencyId: string, runId: s
       place: [r.company!.municipality, r.company!.website_domain].filter(Boolean).join(", "),
       feedback: r.feedback,
       why: r.stored?.components.parts ?? null,
-      signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN_SIGNALS.includes(t)))].slice(0, 2),
+      signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN_SIGNALS.includes(t) && fits(fitMap, t)))].slice(0, 2),
     }));
 }
 
