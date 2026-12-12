@@ -9,7 +9,7 @@ import { CLAUDE_MODEL } from "@/lib/ai/claude";
 import { buildFacts, signalFactIds } from "@/lib/outreach/facts";
 import { OutreachError, writeOutreach } from "@/lib/outreach/generate";
 import { draftFromRows, MESSAGE_COLUMNS, type MessageRow, type OutreachDraft } from "@/lib/outreach/store";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -31,15 +31,16 @@ export async function generateOutreach(leadId: string): Promise<GenerateResult> 
   if (!detail) return fail("Deze lead bestaat niet.");
   if (detail.company.doNotContact) return fail("Dit bedrijf wil niet benaderd worden. Seinlo schrijft hier geen bericht voor.");
 
-  const facts = buildFacts(detail);
+  const { data: profileRow } = await db.from("agency_profiles").select(`${PROFILE_COLUMNS}, writing_sample`).eq("agency_id", agency.id).maybeSingle();
+  const profile = profileFromRow(profileRow as Record<string, unknown> | null);
+  const facts = buildFacts({ ...detail, services: profile.services });
   if (!signalFactIds(facts).length) return fail("Er zijn nu geen actuele signalen. Seinlo schrijft alleen berichten die op een signaal gebaseerd zijn.");
 
   // Limits: the plan's monthly number of drafts for the agency, and a daily cap per person.
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   const dayStart = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
-  const plan = agency.plan === "agency" ? "agency" : "freelancer"; // a trial gets freelancer limits
-  const monthly = PLANS.find((p) => p.id === plan)?.limits.aiMessagesPerMonth ?? null;
+  const monthly = limitsFor(agency).aiMessagesPerMonth;
   const [{ count: thisMonth }, { count: today }] = await Promise.all([
     db.from("messages").select("id", { count: "exact", head: true })
       .eq("agency_id", agency.id).eq("formality", "je").not("batch_id", "is", null).gte("created_at", monthStart),
@@ -48,9 +49,6 @@ export async function generateOutreach(leadId: string): Promise<GenerateResult> 
   ]);
   if (monthly != null && (thisMonth ?? 0) >= monthly) return fail(`Je hebt deze maand al ${monthly} keer berichten laten schrijven, het maximum van je abonnement.`);
   if ((today ?? 0) >= PER_USER_PER_DAY) return fail("Je hebt vandaag al veel berichten laten schrijven. Probeer het morgen opnieuw.");
-
-  const { data: profileRow } = await db.from("agency_profiles").select(`${PROFILE_COLUMNS}, writing_sample`).eq("agency_id", agency.id).maybeSingle();
-  const profile = profileFromRow(profileRow as Record<string, unknown> | null);
 
   let result;
   try {

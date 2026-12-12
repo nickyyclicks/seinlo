@@ -4,21 +4,21 @@ import { CtaBlock } from "@/components/CtaBlock";
 
 export const metadata = {
   title: "Prijzen | Seinlo",
-  description: "Freelancer € 29 of Bureau € 79 per maand. 14 dagen gratis, zonder creditcard. Betalen met iDEAL of kaart.",
+  description: "Start € 7, Freelancer € 24 of Bureau € 64 per maand. 14 dagen gratis, zonder creditcard. Betalen met iDEAL of kaart.",
 };
 
 const yes = <Check aria-label="Ja" />;
-const ROWS: [string, React.ReactNode, React.ReactNode][] = [
-  ["Gebruikers", "1", "5"],
-  ["Nieuwe bedrijven per week", "10", "15"],
-  ["Bedrijven volgen met veranderingen", "50", "500"],
-  ["Websitechecks in je huisstijl", "20 per maand", "Onbeperkt (redelijk gebruik)"],
-  ["Regio", "1 provincie", "Heel Nederland"],
-  ["AI-berichten", "50 per maand", "Onbeperkt (redelijk gebruik)"],
-  ["Aanbestedingen (TenderNed)", "—", yes],
-  ["Win-inzichten", "Basis", "Volledig"],
-  ["Wekelijkse zoekronde met controle op KVK-nummer en adres", yes, yes],
-  ["Pijplijn en wintracking", yes, yes],
+const ROWS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
+  ["Gebruikers", "1", "1", "5"],
+  ["Nieuwe bedrijven per week", "5", "10", "15"],
+  ["Stappenplannen van eerste contact tot deal", "3 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
+  ["Websitechecks in je huisstijl", "5 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
+  ["AI-berichten", "10 per maand", "50 per maand", "Onbeperkt (redelijk gebruik)"],
+  ["Regio", "1 provincie", "1 provincie", "Heel Nederland"],
+  ["Aanbestedingen (TenderNed)", "—", "—", yes],
+  ["Planning met agenda en takenlijst", yes, yes, yes],
+  ["Wekelijkse zoekronde met controle op KVK-nummer en adres", yes, yes, yes],
+  ["Pijplijn en wintracking", yes, yes, yes],
 ];
 
 const FAQ = [
@@ -28,7 +28,7 @@ const FAQ = [
   ["Stuurt Seinlo berichten namens mij?", "Nee. Seinlo schrijft een voorstel, jij past het aan en verstuurt het zelf. Geen massamail en geen LinkedIn-automatisering."],
   ["Waar komen de gegevens vandaan?", "Seinlo zoekt op het web naar bedrijfswebsites en leest daarna de website van het bedrijf zelf: KVK-nummer, adres, diensten en vacatures. Het adres wordt gecontroleerd bij het adressenregister van de overheid (PDOK). Bij elk gegeven staat de bron."],
   ["Wat gebeurt er met mijn gewonnen deals?", "Die gebruikt Seinlo alleen anoniem en gebundeld om de scores te verbeteren. Niemand ziet welk bureau welke klant won."],
-  ["Kan ik later van Freelancer naar Bureau?", "Ja, je kunt overstappen wanneer je meer leads, collega’s of heel Nederland nodig hebt."],
+  ["Kan ik later overstappen naar een ander abonnement?", "Ja. Van Start naar Freelancer of Bureau kan wanneer je meer bedrijven, stappenplannen, collega’s of heel Nederland nodig hebt."],
 ];
 
 export default function PricingPage() {
@@ -48,11 +48,11 @@ export default function PricingPage() {
         <div className="sn-table-wrap">
           <table className="sn-table">
             <thead>
-              <tr><th scope="col"><span className="sn-muted">Wat je krijgt</span></th><th scope="col">Freelancer</th><th scope="col">Bureau</th></tr>
+              <tr><th scope="col"><span className="sn-muted">Wat je krijgt</span></th><th scope="col">Start</th><th scope="col">Freelancer</th><th scope="col">Bureau</th></tr>
             </thead>
             <tbody>
-              {ROWS.map(([label, f, b]) => (
-                <tr key={label}><th scope="row">{label}</th><td>{f}</td><td>{b}</td></tr>
+              {ROWS.map(([label, st, f, b]) => (
+                <tr key={label}><th scope="row">{label}</th><td>{st}</td><td>{f}</td><td>{b}</td></tr>
               ))}
             </tbody>
           </table>

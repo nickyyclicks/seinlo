@@ -1,8 +1,9 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import type { PlanId } from "@/lib/plans";
 
-export type Agency = { id: string; name: string; plan: "trial" | "freelancer" | "agency"; chosen_plan: "freelancer" | "agency"; trial_ends_at: string };
+export type Agency = { id: string; name: string; plan: "trial" | PlanId; chosen_plan: PlanId; trial_ends_at: string };
 
 // The logged-in user, their profile and their agency. Sends logged-out visitors to /inloggen.
 export const getSession = cache(async () => {

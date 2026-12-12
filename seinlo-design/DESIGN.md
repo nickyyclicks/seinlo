@@ -62,6 +62,8 @@ Every signal type has its own shape and pastel, always shown with a word:
 | Vindbaarheid | `sn-badge--seo` | peach circle |
 | Groei | `sn-badge--grow` | rose half-disc |
 | Aanbesteding | `sn-badge--tender` | aqua half-disc |
+| Geen video | `sn-badge--video` | blue play triangle |
+| Social media | `sn-badge--social` | grey ring on paper |
 
 ## Components (`components.css`)
 

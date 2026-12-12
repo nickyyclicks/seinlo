@@ -1,5 +1,6 @@
 import "server-only";
 import type { CompanyProfile } from "@/lib/discovery/read-company";
+import type { Brief } from "@/lib/brief/shape";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SignalType } from "@/components/SignalBadge";
 import type { DetailSignal, EvidenceLink, FieldChange, LeadEvent, FeedbackReason, LeadListItem, LeadStatus, LostReason } from "./leads-shared";
@@ -8,7 +9,7 @@ import type { DetailSignal, EvidenceLink, FieldChange, LeadEvent, FeedbackReason
 // database client, so the security rules decide what is visible: only the agency's own leads, and
 // never test companies.
 
-const SHOWN: SignalType[] = ["job", "speed", "seo", "grow", "tender"];
+const SHOWN: SignalType[] = ["job", "speed", "seo", "grow", "tender", "video", "social"];
 const MAX_LEADS = 2000;
 
 type CompanyCols = { id: string; name: string; municipality: string | null; city: string | null };
@@ -69,6 +70,8 @@ export type LeadDetail = {
     profile: (CompanyProfile & { checkedAt: string }) | null;
     // When Seinlo last checked the website for signals (for the "check again" button, once a week).
     websiteCheckedAt: string | null;
+    // The AI summary of the website (positioning, audience, ...), with the page for each part.
+    brief: (Brief & { madeAt: string }) | null;
   };
   signals: DetailSignal[];
   changes: FieldChange[];
@@ -96,9 +99,10 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
     db.from("agency_members").select("user_id").eq("agency_id", agencyId).order("created_at"),
     db.from("company_identifiers").select("kind, value, source_id").eq("company_id", lead.company_id),
   ]);
-  const [{ data: prof }, { data: web }] = await Promise.all([
+  const [{ data: prof }, { data: web }, { data: brief }] = await Promise.all([
     db.from("company_snapshots").select("data, taken_at").eq("company_id", lead.company_id).eq("kind", "profile").order("taken_at", { ascending: false }).limit(1).maybeSingle(),
     db.from("company_snapshots").select("last_seen_at").eq("company_id", lead.company_id).eq("kind", "website").not("data->>domain", "is", null).order("last_seen_at", { ascending: false }).limit(1).maybeSingle(),
+    db.from("company_briefs").select("data, updated_at").eq("company_id", lead.company_id).maybeSingle(),
   ]);
   if (!c) return null; // a test company, or removed
   const ids = ((members ?? []) as { user_id: string }[]).map((m) => m.user_id);
@@ -126,6 +130,7 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
       fieldSources, identifiers,
       profile: prof ? { ...(prof.data as CompanyProfile), checkedAt: ((prof.data as { checkedAt?: string }).checkedAt ?? prof.taken_at) as string } : null,
       websiteCheckedAt: (web?.last_seen_at as string | undefined) ?? null,
+      brief: brief ? { ...(brief.data as Brief), madeAt: brief.updated_at as string } : null,
     },
     signals: ((sig ?? []) as { id: string; type: SignalType; summary: string; confidence: number; source_name: string; source_url: string; detected_at: string; last_seen_at: string | null; resolved_at: string | null; evidence: unknown }[])
       .filter((s) => SHOWN.includes(s.type))

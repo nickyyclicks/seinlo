@@ -1,12 +1,12 @@
 import { getSession, trialDaysLeft } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { euros } from "@/lib/dashboard";
+import { planById } from "@/lib/plans";
 import { PhoneTop, SideNav, TabBar, type NavAgency } from "./AppNav";
 
 export const metadata = { title: "Seinlo" };
 export const dynamic = "force-dynamic";
 
-const PLAN_NAMES = { freelancer: "Freelancer", agency: "Bureau" } as const;
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const { agency } = await getSession();
@@ -27,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       initials: initialsOf(agency.name),
       status: agency.plan === "trial"
         ? days > 0 ? `Proefperiode, nog ${days} ${days === 1 ? "dag" : "dagen"}` : "Proefperiode afgelopen"
-        : `Abonnement ${PLAN_NAMES[agency.plan]}`,
+        : `Abonnement ${planById(agency.plan).name}`,
       todayCount: today.count ?? 0,
       // Shown only once there is something won; an empty counter is not encouraging.
       won: wonCents > 0 ? euros(wonCents) : null,

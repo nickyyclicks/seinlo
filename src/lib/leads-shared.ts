@@ -38,7 +38,7 @@ export function parseFilters(p: Record<string, string | string[] | undefined>): 
   return {
     q: one("q").trim().slice(0, 80),
     status: (STATUSES as readonly string[]).includes(status) || status === "all" ? (status as LeadFilters["status"]) : "open",
-    signal: ["job", "speed", "seo", "grow", "tender"].includes(signal) ? (signal as SignalType) : "all",
+    signal: ["job", "speed", "seo", "grow", "tender", "video", "social"].includes(signal) ? (signal as SignalType) : "all",
     mine: one("van") === "mij",
     sort: sort in SORTS ? (sort as LeadSort) : "score",
   };
@@ -181,3 +181,9 @@ export const FEEDBACK_REASONS = {
   other: "Iets anders",
 } as const;
 export type FeedbackReason = keyof typeof FEEDBACK_REASONS;
+
+// "op 3 december", or "vandaag" / "gisteren" (no "op" before those).
+export function onDayText(iso: string, now = new Date()) {
+  const d = dayText(iso, now);
+  return d === "Vandaag" || d === "Gisteren" ? d.toLowerCase() : `op ${d}`;
+}

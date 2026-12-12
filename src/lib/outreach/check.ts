@@ -30,12 +30,12 @@ const numKey = (s: string) => s.replace(",", ".").replace(/^0+(?=\d)/, "");
 // Numbers people may use freely in a message or call script: a short call, a few days.
 const FREE_NUMBER = /\b(\d{1,2})\s*(minuten|minuut|min|dagen|dag|werkdagen|weken|week)\b/gi;
 
-function numbersIn(text: string) {
+export function numbersIn(text: string) {
   const stripped = text.replace(FREE_NUMBER, " ");
   return [...stripped.matchAll(/\d+(?:[.,]\d+)?/g)].map((m) => numKey(m[0]));
 }
 
-function domainsIn(text: string) {
+export function domainsIn(text: string) {
   return [...text.toLowerCase().matchAll(/\b(?:https?:\/\/)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:nl|com|eu|be|net|org|io|info|biz|shop|online|nu))\b/g)].map((m) => m[1]);
 }
 

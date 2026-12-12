@@ -16,6 +16,7 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [started, setStarted] = useState(false);
+  const [focus, setFocus] = useState("");
   const busy = state.running || (started && !state.lastProblem && !error);
 
   useEffect(() => {
@@ -29,7 +30,7 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
   const search = () => {
     setError("");
     start(async () => {
-      const res = await startSearch();
+      const res = await startSearch(focus);
       if (!res.ok) { setError(res.message ?? "Het zoeken kon niet starten."); return; }
       setStarted(true);
       router.refresh();
@@ -60,6 +61,12 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
         <p className="sn-today__search-note">Je hebt deze week drie keer gezocht zonder resultaat. Kijk of je profiel klopt; volgende week kun je weer zoeken.</p>
       ) : (
         <>
+          <div className="sn-field sn-today__search-focus">
+            <label className="sn-field__label" htmlFor="search-focus">Waar zoek je deze week naar? (mag leeg)</label>
+            <input id="search-focus" className="sn-input" maxLength={200} value={focus} onChange={(e) => setFocus(e.target.value)}
+              placeholder="Bijvoorbeeld: restaurants in Groningen met een trage website" aria-describedby="search-focus-hint" />
+            <p id="search-focus-hint" className="sn-field__hint">Leeg laten? Dan zoekt Seinlo op je bureauprofiel.</p>
+          </div>
           <button type="button" className="sn-btn sn-btn--primary" onClick={search} disabled={pending}>
             <Search strokeWidth={2} aria-hidden="true" />
             {pending ? "Bezig met starten" : `Zoek ${perSearch} nieuwe bedrijven`}

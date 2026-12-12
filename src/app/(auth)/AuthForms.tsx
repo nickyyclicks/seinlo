@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { signIn, signUp, type FormState } from "./actions";
+import type { PlanId } from "@/lib/plans";
 
 function Field(props: { label: string; name: string; type?: string; autoComplete?: string; defaultValue?: string; hint?: string; minLength?: number }) {
   const id = `f-${props.name}`;
@@ -51,7 +52,7 @@ export function SignInForm({ notice }: { notice?: string }) {
   );
 }
 
-export function SignUpForm({ plan, inviteToken }: { plan: "freelancer" | "agency"; inviteToken?: string }) {
+export function SignUpForm({ plan, inviteToken }: { plan: PlanId; inviteToken?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signUp, {});
   if (state.sent) {
     return (

@@ -4,13 +4,16 @@
 // Pure code: no server or database imports, so it can be tested on its own.
 
 import type { DetailSignal } from "@/lib/leads-shared";
-import { sectorName } from "@/lib/scoring/dictionaries";
+import { readServices, sectorName } from "@/lib/scoring/dictionaries";
+import { serviceRelevance, FIT } from "@/lib/scoring/score";
 
 export type Fact = { id: string; text: string; url?: string };
 
 export type FactInput = {
   company: { name: string; place: string; province: string | null; sectors: string[]; website: string | null };
   signals: DetailSignal[];
+  // The agency's services: signals that fit them come first, signals that do not fit are left out.
+  services?: string[];
 };
 
 const TYPE_NAMES: Record<string, string> = {
@@ -19,6 +22,8 @@ const TYPE_NAMES: Record<string, string> = {
   job: "Marketingvacature",
   grow: "Groei",
   tender: "Aanbesteding",
+  video: "Geen video",
+  social: "Social media",
 };
 
 const MONTHS = ["januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september", "oktober", "november", "december"];
@@ -41,10 +46,14 @@ export function buildFacts(input: FactInput): Fact[] {
   if (company.sectors.length) add("C3", `Soort bedrijf: ${company.sectors.slice(0, 3).map(sectorName).join(", ")}`);
   if (company.website) add("C4", `Website: ${company.website}`);
 
-  // Strongest and most recent signals first, at most four, so the message stays focused.
-  const open = input.signals
-    .filter((s) => !s.resolvedAt)
-    .sort((a, b) => b.confidence - a.confidence || b.lastSeenAt.localeCompare(a.lastSeenAt))
+  // Signals that fit the agency's work first, then the strongest and most recent; at most four, so the
+  // message stays focused. A signal that does not fit the agency's services is left out when others fit.
+  const kinds = readServices(input.services ?? []);
+  const fit = (s: DetailSignal) => serviceRelevance(s.type, kinds);
+  const openAll = input.signals.filter((s) => !s.resolvedAt);
+  const fitting = openAll.filter((s) => fit(s) >= FIT);
+  const open = (fitting.length ? fitting : openAll)
+    .sort((a, b) => fit(b) * b.confidence - fit(a) * a.confidence || b.lastSeenAt.localeCompare(a.lastSeenAt))
     .slice(0, 4);
 
   open.forEach((s, i) => {

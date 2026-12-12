@@ -33,6 +33,10 @@
     "../src/lib/data/facts.ts",
     "../src/lib/data/pdok.ts",
     "../src/lib/discovery/read-company.ts",
-    "../src/lib/discovery/check.ts"
+    "../src/lib/discovery/check.ts",
+    "../src/lib/plans.ts",
+    "../src/lib/brief/shape.ts",
+    "../src/lib/tasks/shape.ts",
+    "../src/lib/signals/detectors/media.ts"
   ]
 }

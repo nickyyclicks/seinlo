@@ -11,13 +11,18 @@ import { LeadControls } from "./LeadControls";
 import { Outreach } from "./Outreach";
 import { LeadAudit } from "./LeadAudit";
 import { RefreshButton } from "./RefreshButton";
+import { CompanyBrief } from "./CompanyBrief";
+import { DealPlan } from "./DealPlan";
+import type { PlanInfo } from "@/lib/tasks/load";
+import type { Task } from "@/lib/tasks/shape";
 import type { AuditListItem } from "@/lib/audit/store";
 
 const nl = (v: number) => String(v).replace(".", ",");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 
-export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin }: {
+export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin, deal }: {
   d: LeadDetail; userId: string | null; draft: OutreachDraft | null; defaultFormality: "je" | "u"; audits: AuditListItem[]; origin: string;
+  deal: { tasks: Task[]; plan: PlanInfo; today: string; allowance: { left: number | null; total: number | null } };
 }) {
   const { lead, company } = d;
   const open = d.signals.filter((s) => !s.resolvedAt);
@@ -72,6 +77,8 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
             )}
           </section>
 
+          <CompanyBrief leadId={lead.id} brief={company.brief} canMake={!company.doNotContact && !!company.website} />
+
           <section className="sn-stack sn-stack--s" aria-labelledby="h-signals">
             <div className="sn-section"><h2 id="h-signals" className="sn-section__title">Signalen</h2></div>
             <RefreshButton leadId={lead.id} checkedAt={company.websiteCheckedAt} blocked={company.doNotContact || !company.website} />
@@ -94,6 +101,8 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
             defaultFormality={defaultFormality}
             blocked={company.doNotContact ? "do_not_contact" : open.length === 0 ? "no_signals" : null}
           />
+
+          <DealPlan leadId={lead.id} tasks={deal.tasks} plan={deal.plan} today={deal.today} allowance={deal.allowance} blocked={company.doNotContact} />
 
           <section className="sn-stack sn-stack--s" aria-labelledby="h-timeline">
             <div className="sn-section"><h2 id="h-timeline" className="sn-section__title">Tijdlijn</h2></div>

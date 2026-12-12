@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { AuditError, runAudit } from "@/lib/audit/run";
 import { getLeadDetail } from "@/lib/leads";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -41,8 +41,7 @@ export async function createAudit(input: { url?: string; leadId?: string }): Pro
   const now = new Date();
   const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
   const dayStart = new Date(now.getTime() - 24 * 3600 * 1000).toISOString();
-  const plan = agency.plan === "agency" ? "agency" : "freelancer"; // a trial gets freelancer limits
-  const monthly = PLANS.find((p) => p.id === plan)?.limits.auditsPerMonth ?? null;
+  const monthly = limitsFor(agency).auditsPerMonth;
   const [{ count: thisMonth }, { count: today }] = await Promise.all([
     db.from("audits").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).gte("created_at", monthStart),
     db.from("audits").select("id", { count: "exact", head: true }).eq("agency_id", agency.id).eq("created_by", user.id).gte("created_at", dayStart),

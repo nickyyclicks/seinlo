@@ -95,13 +95,14 @@ export function sectorMatch(reading: SectorReading, companySectors: string[]): {
 
 // ---------- Services → what kind of work the agency does ----------
 
-export type ServiceKind = "web" | "seo" | "social" | "content" | "branding" | "marketing" | "communicatie";
+export type ServiceKind = "web" | "seo" | "social" | "content" | "video" | "branding" | "marketing" | "communicatie";
 
 const SERVICE_WORDS: Record<ServiceKind, string[]> = {
   web: ["website", "webdesign", "web design", "webdevelop", "development", "wordpress", "webshop", "ux", "ui", "landingspagina", "app"],
   seo: ["seo", "vindbaar", "zoekmachine", "sea", "google ads", "adwords"],
   social: ["social", "instagram", "facebook", "linkedin", "tiktok", "community"],
-  content: ["content", "copywrit", "tekst", "blog", "fotografie", "video", "film", "animatie"],
+  content: ["content", "copywrit", "tekst", "blog", "storytelling"],
+  video: ["video", "film", "animatie", "animation", "motion", "drone", "fotografie", "fotograaf", "productiehuis", "commercial", "reel", "vlog", "beeld"],
   branding: ["branding", "huisstijl", "logo", "grafisch", "ontwerp", "identiteit", "drukwerk", "verpakking", "design"],
   marketing: ["marketing", "strategie", "campagne", "advertent", "adverteren", "e-mail", "email", "nieuwsbrief", "performance", "leadgeneratie", "groei"],
   communicatie: ["communicatie", "pr", "pers", "woordvoer"],
@@ -117,5 +118,5 @@ export function readServices(services: string[]): ServiceKind[] {
 }
 
 export const SERVICE_LABELS: Record<ServiceKind, string> = {
-  web: "websites", seo: "SEO", social: "social media", content: "content", branding: "branding", marketing: "marketing", communicatie: "communicatie",
+  web: "websites", seo: "SEO", social: "social media", content: "content", video: "video en fotografie", branding: "branding", marketing: "marketing", communicatie: "communicatie",
 };

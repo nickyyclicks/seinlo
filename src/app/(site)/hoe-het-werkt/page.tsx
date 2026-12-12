@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
               <h2 className="sn-heading">Je krijgt een korte lijst met de beste leads</h2>
               <p className="sn-body sn-muted">
                 Elke lead krijgt een score van 0 tot 100, een reden in gewone taal en links naar het bewijs. Elke week
-                10 of 15 nieuwe bedrijven, afhankelijk van je abonnement.
+                5, 10 of 15 nieuwe bedrijven, afhankelijk van je abonnement.
               </p>
             </div>
             <div className="sn-step__art sn-block--beacon" aria-hidden="true">

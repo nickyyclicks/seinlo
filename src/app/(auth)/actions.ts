@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { toPlanId } from "@/lib/plans";
 
 export type FormState = { error?: string; sent?: boolean; email?: string };
 
@@ -27,7 +28,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   const password = String(fd.get("password") ?? "");
   const fullName = text(fd, "full_name");
   const agencyName = text(fd, "agency_name");
-  const plan = text(fd, "plan") === "freelancer" ? "freelancer" : "agency";
+  const plan = toPlanId(text(fd, "plan"));
   const inviteToken = text(fd, "invite_token");
 
   if (!fullName || (!agencyName && !inviteToken) || !email) return { error: "Vul alle velden in.", email };

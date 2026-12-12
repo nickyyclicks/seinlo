@@ -5,7 +5,7 @@ import { Strength } from "@/components/Strength";
 import { STATUS_DOTS, STATUS_LABELS, dayText, filterHref, type LeadFilters, type LeadListItem } from "@/lib/leads-shared";
 import { LeadsToolbar } from "./LeadsToolbar";
 
-const SIGNALS: SignalType[] = ["job", "speed", "seo", "grow", "tender"];
+const SIGNALS: SignalType[] = ["job", "speed", "seo", "grow", "tender", "video", "social"];
 export const PAGE_SIZE = 50;
 
 type Props = { all: LeadListItem[]; shown: LeadListItem[]; filters: LeadFilters; limit: number; team: boolean };

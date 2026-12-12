@@ -37,7 +37,7 @@ export const DIMENSION_LABELS: Record<Dimension, string> = {
 };
 
 export const VALUE_LABELS: Record<Dimension, Record<string, string>> = {
-  signal: { new: "Nieuw bedrijf", job: "Vacature", speed: "Websiteprobleem", grow: "Groei", tender: "Aanbesteding" },
+  signal: { new: "Nieuw bedrijf", job: "Vacature", speed: "Websiteprobleem", seo: "Vindbaarheid", grow: "Groei", tender: "Aanbesteding", video: "Geen video", social: "Social media" },
   sector: {
     A: "Landbouw", B: "Delfstoffen", C: "Industrie", D: "Energie", F: "Bouw", G: "Handel en winkels", H: "Vervoer en opslag",
     I: "Horeca", J: "ICT en media", K: "Financiële diensten", L: "Vastgoed", M: "Advies en specialistische diensten",
@@ -50,7 +50,7 @@ export const VALUE_LABELS: Record<Dimension, Record<string, string>> = {
 };
 
 const ORDER: Record<Dimension, string[]> = {
-  signal: ["job", "speed", "grow", "tender", "new"],
+  signal: ["job", "speed", "seo", "grow", "tender", "video", "social", "new"],
   sector: Object.keys(VALUE_LABELS.sector),
   size: ["1", "2-9", "10-49", "50-249", "250+"],
   score: ["85-100", "70-84", "50-69", "0-49"],

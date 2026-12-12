@@ -4,7 +4,7 @@
 // returns at most one finding. Adding a new kind of signal = writing one detector and listing it
 // in registry.ts. Storing, de-duplicating and closing findings is shared (engine.ts).
 
-export type SignalKind = "job" | "speed" | "seo" | "grow" | "tender";
+export type SignalKind = "job" | "speed" | "seo" | "grow" | "tender" | "video" | "social";
 
 export type EvidenceItem = {
   code: string; // stable machine name, e.g. "no_https"
@@ -58,6 +58,8 @@ export type HomeFacts = {
   careersUrl: string | null;
   locationPaths: string[];
   growthPhrases: string[];
+  // Video and social media seen on the homepage (Phase 12). Missing in checks made before that.
+  media?: { videoEmbeds: number; videoChannels: string[]; socials: string[] };
   // KVK number shown on the site itself (identifier only). Missing in checks made before Phase 10.
   kvkNumber?: string | null;
 };

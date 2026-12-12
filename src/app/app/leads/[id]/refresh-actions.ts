@@ -8,6 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runSignalDetection } from "@/lib/signals/engine";
 import { scoreCompanies } from "@/lib/scoring/engine";
+import { readCompanySite } from "@/lib/discovery/site";
+import { makeCompanyBrief } from "@/lib/ai/company-brief";
+import { hasEnv } from "@/lib/env.server";
 
 // "Controleer opnieuw" on a company page: checks the company's website again for signals and gives the
 // lead a new score. At most once a week per company, so websites are not visited more than needed.
@@ -19,9 +22,9 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
 
   const db = await createClient();
-  const { data: lead } = await db.from("leads").select("id, company_id, company:companies(do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
+  const { data: lead } = await db.from("leads").select("id, company_id, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
   if (!lead) return { ok: false, message: "Deze lead bestaat niet (meer)." };
-  const company = lead.company as unknown as { do_not_contact: boolean; website_domain: string | null } | null;
+  const company = lead.company as unknown as { name: string; do_not_contact: boolean; website_domain: string | null } | null;
   if (company?.do_not_contact) return { ok: false, message: "Dit bedrijf wil niet benaderd worden; Seinlo controleert het niet meer." };
   if (!company?.website_domain) return { ok: false, message: "Van dit bedrijf is geen website bekend." };
 
@@ -39,10 +42,38 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
     const admin = createAdminClient();
     const [s] = await scoreCompanies(admin, agency.id, profile, [lead.company_id as string]);
     if (s) await admin.from("leads").update({ score: s.score, reason: s.reason, signal_ids: s.signalIds, score_id: s.scoreId }).eq("id", leadId);
+    await refreshBrief(lead.company_id as string, company.name, company.website_domain);
     revalidatePath(`/app/leads/${leadId}`);
     const found = report.signalsNew;
     return { ok: true, message: found ? `Gecontroleerd: ${found} ${found === 1 ? "nieuw signaal" : "nieuwe signalen"} gevonden.` : "Gecontroleerd: geen nieuwe signalen." };
   } catch {
     return { ok: false, message: "Controleren lukte niet. Probeer het later opnieuw." };
   }
+}
+
+// Reads the website again and renews the company profile. Never stops the caller when it fails.
+async function refreshBrief(companyId: string, name: string, domain: string) {
+  if (!hasEnv("ANTHROPIC_API_KEY")) return null;
+  try {
+    const site = await readCompanySite(domain);
+    return site.ok ? await makeCompanyBrief(companyId, name, site.pages) : null;
+  } catch { return null; }
+}
+
+// "Maak bedrijfsprofiel" for leads that do not have one yet (older leads). At most once a week per company.
+export async function briefForLead(leadId: string): Promise<{ ok: boolean; message: string }> {
+  if (!z.string().uuid().safeParse(leadId).success) return { ok: false, message: "Ongeldige invoer." };
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const db = await createClient();
+  const { data: lead } = await db.from("leads").select("company_id, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
+  if (!lead) return { ok: false, message: "Deze lead bestaat niet (meer)." };
+  const company = lead.company as unknown as { name: string; do_not_contact: boolean; website_domain: string | null } | null;
+  if (company?.do_not_contact) return { ok: false, message: "Dit bedrijf wil niet benaderd worden." };
+  if (!company?.website_domain) return { ok: false, message: "Van dit bedrijf is geen website bekend." };
+  const { data: brief } = await db.from("company_briefs").select("updated_at").eq("company_id", lead.company_id).maybeSingle();
+  if (brief && Date.now() - new Date(brief.updated_at as string).getTime() < WEEK) return { ok: false, message: "Het profiel is deze week al gemaakt." };
+  const made = await refreshBrief(lead.company_id as string, company.name, company.website_domain);
+  revalidatePath(`/app/leads/${leadId}`);
+  return made ? { ok: true, message: "Het bedrijfsprofiel staat klaar." } : { ok: false, message: "De website gaf te weinig informatie voor een profiel, of was niet bereikbaar." };
 }

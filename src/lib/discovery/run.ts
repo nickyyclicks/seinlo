@@ -4,13 +4,15 @@ import { PROFILE_COLUMNS, profileFromRow, type AgencyProfile } from "@/lib/agenc
 import { findAddress } from "@/lib/data/pdok";
 import { validateFacts } from "@/lib/data/facts";
 import { findCandidates, SearchError, type FoundCandidate } from "@/lib/ai/find-companies";
+import { makeCompanyBrief } from "@/lib/ai/company-brief";
 import { sectorGroup } from "@/lib/scoring/dictionaries";
 import { addLeads, scoreCompanies } from "@/lib/scoring/engine";
 import { runSignalDetection } from "@/lib/signals/engine";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { PLANS } from "@/lib/plans";
+import { limitsFor } from "@/lib/plans";
+import type { Agency } from "@/lib/session";
 import { checkCompany, type CheckRejection } from "./check";
-import { readCompany } from "./read-company";
+import { readCompany, type SitePage } from "./read-company";
 import { readCompanySite } from "./site";
 
 // "Zoek nieuwe bedrijven": one search for one agency, started by a click (once a week per agency).
@@ -52,22 +54,27 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
   const db = createAdminClient();
   const stats: Stats = { candidates: 0, checked: 0, passed: 0, rejected: {}, searches: 0, inputTokens: 0, outputTokens: 0, leads: 0 };
   try {
-    const { data: agency, error } = await db.from("agencies").select(`name, plan, agency_profiles(${PROFILE_COLUMNS})`).eq("id", agencyId).single();
+    const { data: agency, error } = await db.from("agencies").select(`name, plan, chosen_plan, agency_profiles(${PROFILE_COLUMNS})`).eq("id", agencyId).single();
     if (error || !agency) throw new Error("Bureau niet gevonden.");
     const row = agency.agency_profiles as unknown as Record<string, unknown> | Record<string, unknown>[] | null;
     const profile = profileFromRow(Array.isArray(row) ? row[0] ?? null : row);
-    // A trial gets the Freelancer number.
-    const limit = PLANS.find((p) => p.id === (agency.plan === "agency" ? "agency" : "freelancer"))!.limits.leadsPerSearch;
+    const limit = limitsFor(agency as unknown as Agency).leadsPerSearch;
 
+    const { data: run } = await db.from("discovery_runs").select("focus").eq("id", runId).maybeSingle();
     const exclude = await knownDomains(db, agencyId);
-    const found = await findCandidates({ profile, agencyName: String(agency.name), want: CANDIDATES, exclude: [...exclude] });
+    const found = await findCandidates({ profile, agencyName: String(agency.name), want: CANDIDATES, exclude: [...exclude], focus: (run?.focus as string | null) ?? null });
     Object.assign(stats, { searches: found.searches, inputTokens: found.inputTokens, outputTokens: found.outputTokens, candidates: found.candidates.length });
 
-    const companyIds = await checkCandidates(db, found.candidates.filter((c) => !exclude.has(c.domain)), profile, limit * 2, stats);
+    const sites = new Map<string, SitePage[]>();
+    const companyIds = await checkCandidates(db, found.candidates.filter((c) => !exclude.has(c.domain)), profile, limit * 2, stats, sites);
     if (companyIds.length) await runSignalDetection({ companyIds, force: true, limit: companyIds.length });
     const scored = await scoreCompanies(db, agencyId, profile, companyIds);
     const leads = await addLeads(db, agencyId, scored, limit, runId);
     stats.leads = leads.length;
+    // The company profile on each new lead page, from the pages already read (no extra website visits).
+    for (let i = 0; i < leads.length; i += 3) {
+      await Promise.all(leads.slice(i, i + 3).map((l) => makeCompanyBrief(l.companyId, l.name, sites.get(l.companyId) ?? [])));
+    }
 
     await db.from("discovery_runs").update({
       status: leads.length ? "succeeded" : "empty", finished_at: new Date().toISOString(), leads_added: leads.length, stats,
@@ -97,7 +104,7 @@ async function knownDomains(db: SupabaseClient, agencyId: string): Promise<Set<s
 
 const SITE_ERRORS: Record<string, CheckRejection> = { robots: "website vraagt geen bots", unreachable: "website niet bereikbaar", not_html: "website niet bereikbaar" };
 
-async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[], profile: AgencyProfile, enough: number, stats: Stats): Promise<string[]> {
+async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[], profile: AgencyProfile, enough: number, stats: Stats, sites: Map<string, SitePage[]>): Promise<string[]> {
   const ids: string[] = [];
   // remember = false for problems that may be gone tomorrow (a website or PDOK that did not answer):
   // those candidates may be suggested again in a later search.
@@ -147,6 +154,7 @@ async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[],
       });
       stats.passed++;
       ids.push(companyId);
+      sites.set(companyId, site.pages);
     }).map((p) => p.catch((e) => { console.error("discovery check failed", e); })));
   }
   return ids;

@@ -19,7 +19,7 @@ export type TodayLead = {
 
 export type PipelineCounts = { new: number; contacted: number; meeting: number; won: number; wonCents: number };
 
-const SHOWN_SIGNALS: SignalType[] = ["job", "speed", "seo", "grow", "tender"];
+const SHOWN_SIGNALS: SignalType[] = ["job", "speed", "seo", "grow", "tender", "video", "social"];
 
 export function amsterdamToday() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Amsterdam" }).format(new Date());

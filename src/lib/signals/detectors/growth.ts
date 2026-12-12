@@ -52,7 +52,7 @@ export const growth: Detector = {
 
     if (!items.length) return "none";
     const onlyWebsite = items.every((i) => i.source === "website");
-    const first = items.find((i) => i.url)?.url ?? (company.website_domain ? `https://${company.website_domain}/` : "https://seinlo.nl/verantwoord");
+    const first = items.find((i) => i.url)?.url ?? (company.website_domain ? `https://${company.website_domain}/` : "https://seinlo.com/verantwoord");
     return {
       type: "grow",
       detector: "growth",

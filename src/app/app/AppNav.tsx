@@ -2,18 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Columns3, Gauge, ListChecks, Sun, TrendingUp, User } from "lucide-react";
+import { CalendarDays, Columns3, Gauge, ListChecks, Sun, TrendingUp, User } from "lucide-react";
 import { Logo } from "@/components/Logo";
 
-// Only pages that exist are listed. Overzicht and Volgen are added in their own phases.
+// Only pages that exist are listed. On phones, Profiel moves to the top line so the bottom bar keeps six items.
 const ITEMS = [
   { href: "/app", label: "Vandaag", Icon: Sun },
   { href: "/app/leads", label: "Leads", Icon: ListChecks },
   { href: "/app/pijplijn", label: "Pijplijn", Icon: Columns3 },
+  { href: "/app/planning", label: "Planning", Icon: CalendarDays },
   { href: "/app/websitechecks", label: "Checks", Icon: Gauge },
   { href: "/app/resultaten", label: "Resultaten", Icon: TrendingUp },
-  { href: "/app/profiel", label: "Profiel", Icon: User },
-];
+  { href: "/app/profiel", label: "Profiel", Icon: User, phone: false },
+] as { href: string; label: string; Icon: typeof Sun; phone?: false }[];
 
 export type NavAgency = { name: string; initials: string; status: string; todayCount: number; won: string | null };
 
@@ -59,6 +60,7 @@ export function PhoneTop() {
   return (
     <div className="sn-app__phonetop">
       <Link href="/app" className="sn-sidenav__logo" aria-label="Seinlo, naar Vandaag"><Logo /></Link>
+      <Link href="/app/profiel" className="sn-iconbtn" aria-label="Profiel"><User strokeWidth={2} aria-hidden="true" /></Link>
     </div>
   );
 }
@@ -68,7 +70,7 @@ export function TabBar() {
   return (
     <div className="sn-app__tabbar">
       <nav className="sn-tabbar" aria-label="App">
-        {ITEMS.map(({ href, label, Icon }) => (
+        {ITEMS.filter((i) => i.phone !== false).map(({ href, label, Icon }) => (
           <Link key={href} href={href} className="sn-tab" aria-current={current(href)}>
             <Icon strokeWidth={2} aria-hidden="true" />
             {label}

@@ -7,7 +7,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 export type SearchState = {
   running: boolean;
   // The latest search that found leads: its leads are this week's list.
-  lastFound: { id: string; finishedAt: string; leads: number } | null;
+  lastFound: { id: string; finishedAt: string; leads: number; focus: string | null } | null;
   // The latest search, when it found nothing or failed after the last successful one.
   lastProblem: { status: "empty" | "failed"; message: string | null } | null;
   nextAt: string | null; // when the next search is allowed; null = now
@@ -17,9 +17,9 @@ export type SearchState = {
 const WEEK = 7 * 864e5;
 
 export async function searchState(db: SupabaseClient, agencyId: string): Promise<SearchState> {
-  const { data } = await db.from("discovery_runs").select("id, status, started_at, finished_at, leads_added, error")
+  const { data } = await db.from("discovery_runs").select("id, status, started_at, finished_at, leads_added, error, focus")
     .eq("agency_id", agencyId).order("started_at", { ascending: false }).limit(10);
-  const runs = (data ?? []) as { id: string; status: string; started_at: string; finished_at: string | null; leads_added: number; error: string | null }[];
+  const runs = (data ?? []) as { id: string; status: string; started_at: string; finished_at: string | null; leads_added: number; error: string | null; focus: string | null }[];
   const now = Date.now();
   const running = runs.some((r) => r.status === "running" && now - new Date(r.started_at).getTime() < 15 * 60_000);
   const found = runs.find((r) => r.status === "succeeded");
@@ -29,7 +29,7 @@ export async function searchState(db: SupabaseClient, agencyId: string): Promise
   const weeklyAt = found ? new Date(found.started_at).getTime() + WEEK : 0;
   return {
     running,
-    lastFound: found ? { id: found.id, finishedAt: found.finished_at ?? found.started_at, leads: found.leads_added } : null,
+    lastFound: found ? { id: found.id, finishedAt: found.finished_at ?? found.started_at, leads: found.leads_added, focus: found.focus } : null,
     lastProblem: problem ? { status: problem.status as "empty" | "failed", message: problem.error } : null,
     nextAt: weeklyAt > now ? new Date(weeklyAt).toISOString() : null,
     triesLeft: Math.max(0, 3 - tries),

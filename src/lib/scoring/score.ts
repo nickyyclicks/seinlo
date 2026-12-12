@@ -18,7 +18,7 @@ export const METHOD_VERSION = "v1";
 
 export type ScoreSignal = {
   id: string;
-  type: "job" | "speed" | "seo" | "grow" | "tender";
+  type: "job" | "speed" | "seo" | "grow" | "tender" | "video" | "social";
   summary: string;
   confidence: number;
   detected_at: string;
@@ -53,19 +53,28 @@ export type ScoreResult = {
   reason: string; // short, for the lead list
 };
 
-const TYPE_LABEL: Record<ScoreSignal["type"], string> = { job: "Vacature", speed: "Websiteprobleem", seo: "Vindbaarheid", grow: "Groei", tender: "Aanbesteding" };
+const TYPE_LABEL: Record<ScoreSignal["type"], string> = { job: "Vacature", speed: "Websiteprobleem", seo: "Vindbaarheid", grow: "Groei", tender: "Aanbesteding", video: "Geen video", social: "Social media" };
 
 // How strongly each signal type points to a need for outside marketing help (0..1).
-const WEIGHT: Record<ScoreSignal["type"], number> = { tender: 0.95, job: 0.9, speed: 0.8, grow: 0.75, seo: 0.7 };
+const WEIGHT: Record<ScoreSignal["type"], number> = { tender: 0.95, job: 0.9, speed: 0.8, grow: 0.75, seo: 0.7, video: 0.7, social: 0.65 };
 
 // How well each signal fits each kind of agency work (0..1).
+// A signal below FIT does not fit the agency's work: it is shown, but never makes a company a lead.
 const RELEVANCE: Record<ScoreSignal["type"], Record<ServiceKind, number>> = {
-  speed: { web: 1, seo: 0.6, branding: 0.3, marketing: 0.3, content: 0.2, social: 0.1, communicatie: 0.1 },
-  seo: { seo: 1, web: 0.7, marketing: 0.6, content: 0.6, communicatie: 0.3, social: 0.2, branding: 0.1 },
-  job: { marketing: 1, social: 1, content: 0.8, communicatie: 0.8, seo: 0.7, branding: 0.5, web: 0.4 },
-  grow: { branding: 0.9, web: 0.8, marketing: 0.8, communicatie: 0.7, content: 0.6, social: 0.6, seo: 0.5 },
-  tender: { communicatie: 0.9, marketing: 0.8, branding: 0.8, web: 0.7, content: 0.7, social: 0.5, seo: 0.4 },
+  speed: { web: 1, seo: 0.6, branding: 0.3, marketing: 0.3, content: 0.2, social: 0.1, communicatie: 0.1, video: 0.05 },
+  seo: { seo: 1, web: 0.7, marketing: 0.6, content: 0.6, communicatie: 0.3, social: 0.2, branding: 0.1, video: 0.1 },
+  job: { marketing: 1, social: 1, content: 0.8, communicatie: 0.8, seo: 0.7, video: 0.6, branding: 0.5, web: 0.4 },
+  grow: { branding: 0.9, web: 0.8, marketing: 0.8, communicatie: 0.7, video: 0.7, content: 0.6, social: 0.6, seo: 0.5 },
+  tender: { communicatie: 0.9, marketing: 0.8, branding: 0.8, web: 0.7, content: 0.7, video: 0.6, social: 0.5, seo: 0.4 },
+  video: { video: 1, social: 0.7, content: 0.6, marketing: 0.5, branding: 0.5, communicatie: 0.4, web: 0.3, seo: 0.1 },
+  social: { social: 1, content: 0.7, video: 0.7, marketing: 0.6, communicatie: 0.5, branding: 0.3, web: 0.2, seo: 0.1 },
 };
+export const FIT = 0.5;
+
+// How well a signal fits the agency's work (0..1). Unknown services: 0.5 for every signal.
+export function serviceRelevance(type: ScoreSignal["type"], kinds: ServiceKind[]): number {
+  return kinds.length ? Math.max(...kinds.map((k) => RELEVANCE[type]?.[k] ?? 0)) : 0.5;
+}
 
 // Freshness halves after this many days. Events (vacancy, growth) count from when they were first
 // seen; states (website problems) from when they were last confirmed, because they stay true.
@@ -75,6 +84,8 @@ const HALF_LIFE: Record<ScoreSignal["type"], { days: number; from: "detected" | 
   tender: { days: 14, from: "detected" },
   speed: { days: 30, from: "seen" },
   seo: { days: 45, from: "seen" },
+  video: { days: 60, from: "seen" },
+  social: { days: 60, from: "seen" },
 };
 
 const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -102,12 +113,12 @@ export function scoreLead(input: {
   now: Date;
 }): ScoreResult {
   const { agency, company, signals, feedback, now } = input;
-  const excluded = exclusion(agency, company, signals);
+  const kinds = readServices(agency.services);
+  const relevance = (t: ScoreSignal["type"]) => serviceRelevance(t, kinds);
+  const excluded = exclusion(agency, company, signals) ?? (signals.some((s) => relevance(s.type) >= FIT) ? null : "geen signaal dat past bij je diensten");
   if (excluded) return { score: 0, excluded, parts: [], signals: [], explanation: `Geen lead: ${excluded}.`, reason: excluded };
 
   // ---- Signals (max 50) ----
-  const kinds = readServices(agency.services);
-  const relevance = (t: ScoreSignal["type"]) => (kinds.length ? Math.max(...kinds.map((k) => RELEVANCE[t][k])) : 0.5);
   const valued = signals.map((s) => {
     const hl = HALF_LIFE[s.type];
     const ageDays = Math.max(0, (now.getTime() - new Date(hl.from === "detected" ? s.detected_at : s.last_seen_at).getTime()) / 864e5);
@@ -187,7 +198,7 @@ export function scoreLead(input: {
   ].join("\n").slice(0, 2000);
 
   const fitBits = [sector === 15 ? fitLines[0].match(/"([^"]+)"/)?.[1] : null, size === 10 && company.size_band ? COMPANY_SIZES.find((s) => s.id === company.size_band)!.label.toLowerCase() : null, place || null].filter(Boolean);
-  const reason = `${valued.slice(0, 2).map((v) => v.s.summary.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
+  const reason = `${valued.filter((v) => relevance(v.s.type) >= FIT).slice(0, 2).map((v) => v.s.summary.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
 
   return { score, excluded: null, parts, signals: valued.map((v) => ({ id: v.s.id, type: v.s.type, value: Math.round(v.value * 100) / 100 })), explanation, reason };
 }

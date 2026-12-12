@@ -7,6 +7,8 @@ import { euros, type PipelineCounts, type TodayLead } from "@/lib/dashboard";
 import type { SearchState } from "@/lib/discovery/status";
 import { TodayLeads } from "./TodayLeads";
 import { SearchControl } from "./SearchControl";
+import { TaskItem } from "@/components/tasks/TaskItem";
+import type { Task } from "@/lib/tasks/shape";
 
 // What each signal means, in the words an agency owner would use.
 const SIGNALS: { type: SignalType; text: string }[] = [
@@ -15,20 +17,22 @@ const SIGNALS: { type: SignalType; text: string }[] = [
   { type: "seo", text: "Is slecht vindbaar in Google: geen omschrijving, geen hoofdkop of geen sitemap." },
   { type: "grow", text: "Opent een nieuwe vestiging, neemt mensen aan of verhuist." },
   { type: "tender", text: "Een gemeente of instelling die marketingwerk uitbesteedt." },
+  { type: "video", text: "Heeft geen video op de website en geen YouTube- of TikTok-kanaal." },
+  { type: "social", text: "Linkt op de website niet of nauwelijks naar social media." },
 ];
 
 
 type Props = {
   date: string; greeting: string; firstName: string; justOnboarded: boolean;
   leads: TodayLead[]; pipeline: PipelineCounts; region: string; profile: AgencyProfile;
-  search: SearchState; perSearch: number;
+  search: SearchState; perSearch: number; todo: { tasks: Task[]; more: number; today: string };
 };
 
 const foundOn = (iso: string) =>
   new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date(iso));
 
 // The Vandaag screen. All numbers come from the page; with no data it shows zeros and an explanation.
-export function TodayView({ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch }: Props) {
+export function TodayView({ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch, todo }: Props) {
   const top = leads[0];
   return (
     <div className="sn-today">
@@ -53,6 +57,7 @@ export function TodayView({ date, greeting, firstName, justOnboarded, leads, pip
             {region ? ` in ${region}` : ""}
             {search.lastFound ? `, gevonden op ${foundOn(search.lastFound.finishedAt)}.` : "."}
           </p>
+          {search.lastFound?.focus && <p className="sn-today__search-note">Je zocht op: {search.lastFound.focus}</p>}
           <SearchControl state={search} perSearch={perSearch} />
         </section>
 
@@ -62,7 +67,7 @@ export function TodayView({ date, greeting, firstName, justOnboarded, leads, pip
             <TodayLeads leads={leads} />
           ) : (
             <div className="sn-today__waiting">
-              <p className="sn-body sn-muted">Elk bedrijf krijgt een score, een reden in gewone taal en een eerste bericht dat je kunt aanpassen. Seinlo let op deze signalen:</p>
+              <p className="sn-body sn-muted">Elk bedrijf krijgt een score, een reden in gewone taal en een eerste bericht dat je kunt aanpassen. Seinlo let op deze signalen en kiest alleen bedrijven met een signaal dat past bij je diensten:</p>
               <ul className="sn-list sn-today__signals">
                 {SIGNALS.map((s) => (
                   <li key={s.type} className="sn-row sn-today__signal">
@@ -86,7 +91,14 @@ export function TodayView({ date, greeting, firstName, justOnboarded, leads, pip
         </section>
       </div>
 
-      <aside className="sn-today__rail" aria-label="Je zoekopdracht">
+      <aside className="sn-today__rail" aria-label="Je taken en zoekopdracht">
+        {todo.tasks.length > 0 && (
+          <section className="sn-card sn-stack sn-stack--s sn-today__tasks" aria-labelledby="h-todo">
+            <div className="sn-section"><h2 id="h-todo" className="sn-section__title">Te doen vandaag</h2><Link href="/app/planning" className="sn-link sn-body-s">Planning</Link></div>
+            <ul className="sn-tasks">{todo.tasks.map((t) => <TaskItem key={t.id} task={t} today={todo.today} showLead />)}</ul>
+            {todo.more > 0 && <p className="sn-body-s sn-muted">En nog {todo.more} in je <Link href="/app/planning" className="sn-link">planning</Link>.</p>}
+          </section>
+        )}
         {top && (
           <article className="sn-lead">
             <div className="sn-lead__top">

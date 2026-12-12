@@ -30,7 +30,7 @@ ok(res.growth.evidence.every(e => e.code && e.label) && res.growth.confidence <=
 const again = Object.fromEntries(runDetectors({ company, website, previousWebsite: prev, fieldChanges: changes, now }).map(x => [x.detector.key, x.result]));
 ok(Object.keys(res).every(k => typeof res[k] === "string" || res[k].fingerprint === again[k].fingerprint), "same facts give the same fingerprints (no duplicates)");
 const nosite = runDetectors({ company: { ...company, website_domain: null }, website: null, previousWebsite: null, fieldChanges: [], now });
-ok(nosite.filter(x => x.result === "skip").length === 3 && nosite.find(x => x.detector.key === "growth").result === "none", "no website: website detectors skip (old findings kept), growth checks stored facts only");
+ok(nosite.filter(x => x.result === "skip").length === 5 && nosite.find(x => x.detector.key === "growth").result === "none", "no website: website detectors skip (old findings kept), growth checks stored facts only");
 const bad = runDetectors({ company, website: { ...website, reachable: false, error: "robots", home: null }, previousWebsite: null, fieldChanges: [], now });
 ok(bad.find(x => x.detector.key === "website_health").result === "skip", "site asks bots not to read it: no signal at all");
 console.log(fails ? fails + " FAILED" : "ALL PASS");

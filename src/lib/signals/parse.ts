@@ -63,6 +63,8 @@ export function parseHome(html: string, pageUrl: string, now = new Date()): Home
   // stores it as an identifier, so the same company is recognised across sources; it is never looked up at KVK.
   const kvkNumber = findKvk(text);
 
+  const media = readMedia(html, base);
+
   const growthPhrases = [...new Set(text.split("\n").filter((l) => l.length <= 160 && GROWTH.test(l)).map((l) => l.slice(0, 160)))].slice(0, 5);
 
   return {
@@ -84,6 +86,40 @@ export function parseHome(html: string, pageUrl: string, now = new Date()): Home
     locationPaths: [...locationPaths].slice(0, 50),
     growthPhrases,
     kvkNumber,
+    media,
+  };
+}
+
+const VIDEO_EMBED = /<video\b|<iframe\b[^>]*src\s*=\s*["'][^"']*(youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com|wistia\.|vidyard\.|dailymotion\.)/gi;
+const NETWORKS: { name: string; host: RegExp; video?: boolean }[] = [
+  { name: "YouTube", host: /(^|\.)youtube\.com$|^youtu\.be$/, video: true },
+  { name: "Vimeo", host: /(^|\.)vimeo\.com$/, video: true },
+  { name: "TikTok", host: /(^|\.)tiktok\.com$/, video: true },
+  { name: "Instagram", host: /(^|\.)instagram\.com$/ },
+  { name: "Facebook", host: /(^|\.)facebook\.com$|^fb\.me$/ },
+  { name: "LinkedIn", host: /(^|\.)linkedin\.com$/ },
+  { name: "X", host: /(^|\.)(twitter|x)\.com$/ },
+  { name: "Pinterest", host: /(^|\.)pinterest\.(com|nl)$/ },
+];
+
+// Video on the page itself (a video tag or an embedded player) and links to social media and video channels.
+export function readMedia(html: string, base: URL): { videoEmbeds: number; videoChannels: string[]; socials: string[] } {
+  const videoEmbeds = (html.match(VIDEO_EMBED) ?? []).length;
+  const found = new Set<string>();
+  for (const m of html.matchAll(/<a\b[^>]*href\s*=\s*["']([^"'#]+)["']/gi)) {
+    let u: URL;
+    try { u = new URL(decode(m[1]), base); } catch { continue; }
+    const host = u.hostname.toLowerCase().replace(/^www\./, "");
+    // A share button ("deel op Facebook") is not the company's own account.
+    if (/\/(share|sharer|intent|sharing)(\/|\.php|$)/i.test(u.pathname) || u.pathname === "/" || u.pathname === "") continue;
+    const n = NETWORKS.find((x) => x.host.test(host));
+    if (n) found.add(n.name);
+  }
+  const all = [...found];
+  return {
+    videoEmbeds,
+    videoChannels: all.filter((n) => NETWORKS.find((x) => x.name === n)?.video),
+    socials: all.filter((n) => !NETWORKS.find((x) => x.name === n)?.video || n === "TikTok"),
   };
 }
 

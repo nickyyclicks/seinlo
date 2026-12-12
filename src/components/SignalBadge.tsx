@@ -1,4 +1,4 @@
-export type SignalType = "job" | "speed" | "seo" | "grow" | "tender";
+export type SignalType = "job" | "speed" | "seo" | "grow" | "tender" | "video" | "social";
 
 export const SIGNAL_LABELS: Record<SignalType, string> = {
   job: "Vacature",
@@ -6,6 +6,8 @@ export const SIGNAL_LABELS: Record<SignalType, string> = {
   seo: "Vindbaarheid",
   grow: "Groei",
   tender: "Aanbesteding",
+  video: "Geen video",
+  social: "Social media",
 };
 
 export function SignalBadge({ type }: { type: SignalType }) {

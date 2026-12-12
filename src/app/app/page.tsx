@@ -5,7 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { joinNl } from "@/components/SearchSentence";
 import { pipelineCounts, searchLeads } from "@/lib/dashboard";
 import { searchState, type SearchState } from "@/lib/discovery/status";
-import { PLANS } from "@/lib/plans";
+import { limitsFor, planById } from "@/lib/plans";
+import { agencyTasks } from "@/lib/tasks/load";
+import { amsterdamDay } from "@/lib/tasks/shape";
 import { TodayView } from "./TodayView";
 
 
@@ -29,10 +31,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const [leads, pipeline] = agency
     ? await Promise.all([searchLeads(supabase, agency.id, search.lastFound?.id ?? null), pipelineCounts(supabase, agency.id)])
     : [[], { new: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0 }];
-  const perSearch = PLANS.find((p) => p.id === (agency?.plan === "agency" ? "agency" : "freelancer"))!.limits.leadsPerSearch;
+  const perSearch = agency ? limitsFor(agency).leadsPerSearch : planById("freelancer").limits.leadsPerSearch;
+  // Open tasks for today and overdue ones, from deal plans and the Planning page.
+  const today = amsterdamDay();
+  const due = agency ? (await agencyTasks(supabase, agency.id).catch(() => [])).filter((t) => !t.doneAt && t.dueOn && t.dueOn <= today) : [];
+  const todo = { tasks: due.slice(0, 5), more: Math.max(0, due.length - 5), today };
   const region = profile.whole_country ? "heel Nederland" : joinNl(profile.provinces);
 
-  return <TodayView {...{ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch }} />;
+  return <TodayView {...{ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch, todo }} />;
 }
 
 function now() {

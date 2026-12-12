@@ -15,7 +15,7 @@ const TIMEOUT_MS = 8_000;
 const MAX_BYTES = 1_500_000;
 const MAX_REDIRECTS = 5;
 const MAX_TEXT_PER_PAGE = 12_000;
-export const USER_AGENT = "Mozilla/5.0 (compatible; SeinloBot/1.0; +https://seinlo.nl)";
+export const USER_AGENT = "Mozilla/5.0 (compatible; SeinloBot/1.0; +https://seinlo.com)";
 
 export class SiteError extends Error {}
 

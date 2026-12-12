@@ -16,7 +16,7 @@ Seinlo tells Dutch marketing agencies and freelancers which local companies need
 
 1. Create a project at supabase.com. Choose region **Central EU (Frankfurt)**.
 2. Open **SQL Editor**, paste the contents of every file in `supabase/migrations/` (oldest first) and click **Run**.
-3. **Authentication → URL Configuration:** set *Site URL* to your live address (for example `https://seinlo.nl`) and add `http://localhost:3000/**` and `https://YOUR-DOMAIN/**` under *Redirect URLs*.
+3. **Authentication → URL Configuration:** set *Site URL* to your live address (for example `https://seinlo.com`) and add `http://localhost:3000/**` and `https://YOUR-DOMAIN/**` under *Redirect URLs*.
 4. **Authentication → Email Templates → Confirm signup:** change the link to
    `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`
 5. **Project Settings → API:** copy the *Project URL* and the *anon public* key into `.env.local` (and into Hostinger, below).
@@ -38,7 +38,7 @@ Needs `ANTHROPIC_API_KEY` (server only). Without it the analysis is switched off
 
 ## Company data and the weekly search (Phase 3, rebuilt in Phase 10 and 11)
 
-Seinlo uses neither the KVK API nor OpenStreetMap. On the Vandaag page an agency presses **Zoek nieuwe bedrijven**, once a week. Claude Haiku 5.5 searches the web for companies that fit the agency; Seinlo then reads each company's own website and keeps only companies that show a KVK number and a real Dutch address (checked at PDOK), that are not clearly a one-person business and that do not refuse sales approaches. The best ones with a current signal become leads: 10 per search for Freelancer, 15 for Bureau. Every fact records its source. Full description: [docs/data-architecture.md](docs/data-architecture.md).
+Seinlo uses neither the KVK API nor OpenStreetMap. On the Vandaag page an agency presses **Zoek nieuwe bedrijven**, once a week. Claude Haiku 5.5 searches the web for companies that fit the agency; Seinlo then reads each company's own website and keeps only companies that show a KVK number and a real Dutch address (checked at PDOK), that are not clearly a one-person business and that do not refuse sales approaches. The best ones with a current signal become leads: 5 per search for Start, 10 for Freelancer, 15 for Bureau. People can add a focus in their own words for one search ("restaurants in Groningen met een trage website"); it is passed to the search as a description, never as instructions. Every fact records its source. Full description: [docs/data-architecture.md](docs/data-architecture.md).
 
 - `src/lib/ai/find-companies.ts`: the web search. `src/lib/discovery/`: reading a website, the checks, the whole search and its status.
 - `src/lib/data/facts.ts`: the shared company facts and their validation. `pdok.ts`: the address check.
@@ -73,7 +73,7 @@ Every score is calculated by fixed rules, not by AI, so the same facts always gi
 | Evidence | 15 | number of signal types, independent sources and evidence items |
 | Feedback | -5 to +5 | the agency's thumbs up/down on earlier leads with the same signal types |
 
-Never a lead: inactive companies, companies marked "wil niet benaderd worden", companies outside the agency's provinces, the agency itself, companies without current signals. Every score (also excluded ones) is stored in `lead_scores` with its parts and explanation. After a search the best companies (with at least one open signal) become leads, up to 10 or 15 per search. Thumbs up/down are stored in `lead_feedback` with the score they were given on.
+Never a lead: inactive companies, companies marked "wil niet benaderd worden", companies outside the agency's provinces, the agency itself, companies without current signals. Every score (also excluded ones) is stored in `lead_scores` with its parts and explanation. After a search the best companies (with at least one open signal) become leads, up to 5, 10 or 15 per search. Thumbs up/down are stored in `lead_feedback` with the score they were given on.
 
 
 ## Leads and pipeline (Phase 6)
@@ -94,7 +94,7 @@ How it stays honest:
 - The server checks every draft (`src/lib/outreach/check.ts`): unknown fact ids, numbers or websites not in the facts, sales clichés and promised results, exclamation marks, emoji, long dashes, placeholders like [naam], je and u mixed up, and length. If anything is flagged, Claude gets one more try with the problems listed; whatever is still flagged is shown above the draft. The facts used are listed under the draft with links.
 - No drafts for companies marked "wil niet benaderd worden" (checked in the server action and again by the database), and none for leads without an open signal.
 
-Writing style: **Profiel → Schrijfstijl** stores the default je or u, a few words about the tone, and optionally a message the user wrote themselves; Claude follows its sentence length and word choice but not its content. Limits: Freelancer and trial 50 drafts per month per agency, Bureau unlimited, and at most 25 per person per day. Database: `20261215000000_outreach.sql`. Code: `src/lib/outreach/`, `src/app/app/leads/[id]/Outreach.tsx` and `outreach-actions.ts`.
+Writing style: **Profiel → Schrijfstijl** stores the default je or u, a few words about the tone, and optionally a message the user wrote themselves; Claude follows its sentence length and word choice but not its content. Limits: Start 10, Freelancer 50 drafts per month per agency, Bureau unlimited (a trial uses the chosen plan, at most Freelancer), and at most 25 per person per day. Database: `20261215000000_outreach.sql`. Code: `src/lib/outreach/`, `src/app/app/leads/[id]/Outreach.tsx` and `outreach-actions.ts`.
 
 ## Website checks (Phase 8)
 
@@ -109,7 +109,7 @@ The public page is `/check/[token]` (a 64-character random code; not indexed by 
 
 View tracking: each visit by a person counts once per half hour. Link previews and bots don't count, and nor do logged-in members of the agency (they see a note instead). No IP address is stored, only a one-way code. The list shows how often and when a check was last opened.
 
-Limits: Freelancer and trial 20 checks per month per agency, Bureau unlimited, at most 30 per person per day. A check takes about 15 to 60 seconds. `PAGESPEED_API_KEY` is needed in practice. Database: `20261216000000_audits.sql`.
+Limits: Start 5, Freelancer 20 checks per month per agency, Bureau unlimited (a trial uses the chosen plan, at most Freelancer), at most 30 per person per day. A check takes about 15 to 60 seconds. `PAGESPEED_API_KEY` is needed in practice. Database: `20261216000000_audits.sql`.
 
 ## Win intelligence (Phase 9)
 
@@ -146,3 +146,17 @@ Storage: `lead_outcomes` is written by the database whenever a lead becomes won 
 | 11 | Weekly live search with Claude Haiku: companies proven by their own website (KVK number, PDOK-checked address, no one-person business), "Controleer website opnieuw", OpenStreetMap removed | Done (migration still to be run in Supabase; search not yet tried with the real API) |
 | later | Billing with Mollie | |
 | later | Morning email, hiring and growth signals | |
+
+## Phase 12: plans, company profile, deal plans and Planning
+
+**Plans** (`src/lib/plans.ts`, the only place for prices and limits): Start € 7 (1 user, 5 companies per search, 3 deal plans, 5 checks, 10 messages per month, 10 followed companies), Freelancer € 24 (1 user, 10, 20, 20, 50, 50) and Bureau € 64 (5 users, 15, unlimited, tenders, all of the Netherlands). `limitsFor(agency)` gives the limits; a trial uses the chosen plan, capped at Freelancer.
+
+**Bedrijfsprofiel** on a lead page: Claude Haiku 5.5 summarises the pages of the company's own website that Seinlo already read: what they do, positioning, audience, market, brand voice, current marketing and the words they use. Every part names its page; a part that is not clear is left out (`src/lib/brief/shape.ts`). Made for new leads during the search, renewed with **Controleer opnieuw**, and with **Maak bedrijfsprofiel** for older leads (once a week). Stored per company in `company_briefs` (read by logged-in users, written only by the server). Code: `src/lib/ai/company-brief.ts`.
+
+**Stappenplan** on a lead page: Claude Opus 5.5 suggests 5 to 8 steps from first contact to a signed deal (e-mail, bellen, LinkedIn by hand, afspraak, voorstel, langsgaan), with dates on workdays, tips and drafted e-mails, tailored to the signals, the company profile and the agency's services. The e-mails get the same checks as outreach (numbers and websites not in the facts, sales clichés, je and u). Every step can be changed, dated, ticked off, moved and deleted, and people add their own. A new plan replaces only the open suggested steps. Monthly number per plan: 3, 20 or unlimited (`deal_plans` rows count); at most 10 per person per day. Never for a company that does not want contact. Seinlo sends nothing. Code: `src/lib/tasks/`, `src/app/app/task-actions.ts`, `src/app/app/leads/[id]/DealPlan.tsx`.
+
+**Planning** (`/app/planning`): the to-do list (Te laat, Vandaag, Deze week, Later, Zonder datum) and a month calendar, with plan steps and tasks people add themselves. Vandaag shows what is due today. Only inside Seinlo; no outside calendar is connected. On phones, Profiel moves to the top line so the bottom bar keeps six items.
+
+Database: `20261220000000_plan_start.sql` (adds the Start plan; its own file because Postgres needs the new value committed first) and `20261220000100_deal_plans.sql` (plan limits, sign-up with Start, search focus, `company_briefs`, `deal_plans`, `tasks`). Run them in this order.
+
+**Leads follow the agency's services.** Two more signals are read from a company's homepage: **Geen video** (no video and no YouTube, Vimeo or TikTok link) and **Social media** (fewer than two links to Instagram, Facebook, LinkedIn or TikTok). Video, film, animation, drone work and photography count as their own service ("video"). A company only becomes a lead when at least one of its signals fits the agency's services (`FIT` in `src/lib/scoring/score.ts`); page speed and SEO barely count for a video agency. The web search is told to think from the services, and first messages and deal plans lead with the signal that fits. Database: `20261220000200_media_signals.sql`. Code: `src/lib/signals/detectors/media.ts`.

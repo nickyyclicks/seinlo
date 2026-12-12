@@ -4,11 +4,17 @@ import { after } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { claimSearch, runSearch } from "@/lib/discovery/run";
+
+const MAX_FOCUS = 200;
 
 // "Zoek nieuwe bedrijven". The search takes a few minutes, so it runs on the server after this answer
 // is sent; the Vandaag screen checks every few seconds until the new companies are there.
-export async function startSearch(): Promise<{ ok: boolean; message?: string }> {
+// focus: optional, what the user wants this week in their own words ("restaurants in Groningen met een trage website").
+export async function startSearch(focus?: string): Promise<{ ok: boolean; message?: string }> {
+  const wish = String(focus ?? "").replace(/\s+/g, " ").trim();
+  if (wish.length > MAX_FOCUS) return { ok: false, message: `Houd je focus kort: hooguit ${MAX_FOCUS} tekens.` };
   const { user, agency } = await getSession();
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
   const db = await createClient();
@@ -17,6 +23,7 @@ export async function startSearch(): Promise<{ ok: boolean; message?: string }> 
 
   const claimed = await claimSearch(agency.id, user.id);
   if (!claimed.ok) return { ok: false, message: claimed.message };
+  if (wish) await createAdminClient().from("discovery_runs").update({ focus: wish }).eq("id", claimed.runId);
   after(() => runSearch(claimed.runId, agency.id));
   revalidatePath("/app");
   return { ok: true };
