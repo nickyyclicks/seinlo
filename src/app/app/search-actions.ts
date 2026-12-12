@@ -9,6 +9,23 @@ import { claimSearch, runSearch } from "@/lib/discovery/run";
 
 const MAX_FOCUS = 200;
 
+// Test accounts only: frees the weekly search again by moving this agency's earlier searches back
+// eight days. Leads, pain points and plans stay as they are.
+export async function resetSearchForTest(): Promise<{ ok: boolean; message?: string }> {
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const admin = createAdminClient();
+  const { data } = await admin.from("agencies").select("is_tester").eq("id", agency.id).maybeSingle();
+  if (!data?.is_tester) return { ok: false, message: "Dit kan alleen bij een testaccount." };
+  const { data: runs } = await admin.from("discovery_runs").select("id, started_at").eq("agency_id", agency.id)
+    .gt("started_at", new Date(Date.now() - 8 * 864e5).toISOString()).neq("status", "running");
+  for (const r of (runs ?? []) as { id: string; started_at: string }[]) {
+    await admin.from("discovery_runs").update({ started_at: new Date(new Date(r.started_at).getTime() - 8 * 864e5).toISOString() }).eq("id", r.id);
+  }
+  revalidatePath("/app");
+  return { ok: true };
+}
+
 // "Zoek nieuwe bedrijven". The search takes a few minutes, so it runs on the server after this answer
 // is sent; the Vandaag screen checks every few seconds until the new companies are there.
 // focus: optional, what the user wants this week in their own words ("restaurants in Groningen met een trage website").

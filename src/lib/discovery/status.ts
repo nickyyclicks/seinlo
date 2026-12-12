@@ -12,11 +12,14 @@ export type SearchState = {
   lastProblem: { status: "empty" | "failed"; message: string | null } | null;
   nextAt: string | null; // when the next search is allowed; null = now
   triesLeft: number;
+  // Test account (the owner's own agencies): may free the weekly search again.
+  tester: boolean;
 };
 
 const WEEK = 7 * 864e5;
 
 export async function searchState(db: SupabaseClient, agencyId: string): Promise<SearchState> {
+  const { data: ag } = await db.from("agencies").select("is_tester").eq("id", agencyId).maybeSingle();
   const { data } = await db.from("discovery_runs").select("id, status, started_at, finished_at, leads_added, error, focus")
     .eq("agency_id", agencyId).order("started_at", { ascending: false }).limit(10);
   const runs = (data ?? []) as { id: string; status: string; started_at: string; finished_at: string | null; leads_added: number; error: string | null; focus: string | null }[];
@@ -33,5 +36,6 @@ export async function searchState(db: SupabaseClient, agencyId: string): Promise
     lastProblem: problem ? { status: problem.status as "empty" | "failed", message: problem.error } : null,
     nextAt: weeklyAt > now ? new Date(weeklyAt).toISOString() : null,
     triesLeft: Math.max(0, 3 - tries),
+    tester: !!ag?.is_tester,
   };
 }

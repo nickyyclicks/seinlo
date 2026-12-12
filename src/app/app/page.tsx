@@ -27,7 +27,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   const search: SearchState = agency
     ? await searchState(supabase, agency.id)
-    : { running: false, lastFound: null, lastProblem: null, nextAt: null, triesLeft: 0 };
+    : { running: false, lastFound: null, lastProblem: null, nextAt: null, triesLeft: 0, tester: false };
   const [leads, pipeline] = agency
     ? await Promise.all([searchLeads(supabase, agency.id, search.lastFound?.id ?? null), pipelineCounts(supabase, agency.id)])
     : [[], { new: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0 }];

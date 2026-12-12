@@ -2,9 +2,9 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Search } from "lucide-react";
+import { RotateCcw, Search } from "lucide-react";
 import type { SearchState } from "@/lib/discovery/status";
-import { startSearch } from "./search-actions";
+import { resetSearchForTest, startSearch } from "./search-actions";
 
 const day = (iso: string) =>
   new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date(iso));
@@ -33,6 +33,15 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
       const res = await startSearch(focus);
       if (!res.ok) { setError(res.message ?? "Het zoeken kon niet starten."); return; }
       setStarted(true);
+      router.refresh();
+    });
+  };
+
+  const reset = () => {
+    setError("");
+    start(async () => {
+      const res = await resetSearchForTest();
+      if (!res.ok) { setError(res.message ?? "Vrijgeven lukte niet."); return; }
       router.refresh();
     });
   };
@@ -72,6 +81,15 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
             {pending ? "Bezig met starten" : `Zoek ${perSearch} nieuwe bedrijven`}
           </button>
           <p className="sn-today__search-note">Eén keer per week. Seinlo zoekt op het web en controleert elk bedrijf op zijn eigen website: KVK-nummer, adres en geen eenmanszaak.</p>
+        </>
+      )}
+      {(state.nextAt || state.triesLeft === 0) && state.tester && (
+        <>
+          <button type="button" className="sn-btn sn-btn--secondary" onClick={reset} disabled={pending}>
+            <RotateCcw strokeWidth={2} aria-hidden="true" />
+            {pending ? "Bezig met vrijgeven" : "Zoekronde opnieuw vrijgeven"}
+          </button>
+          <p className="sn-today__search-note">Alleen zichtbaar voor testaccounts. Je leads blijven staan.</p>
         </>
       )}
     </div>
