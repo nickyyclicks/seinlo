@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/url";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://seinlo.com";
+const SITE = siteUrl();
 
 // Search engines may read the website, not the app, the login pages or the proposals for prospects.
 export default function robots(): MetadataRoute.Robots {

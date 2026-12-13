@@ -11,14 +11,7 @@ export function publicOrigin(request: NextRequest): string {
       (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
     return `${proto}://${host}`;
   }
-  const configured = process.env.NEXT_PUBLIC_SITE_URL;
-  if (configured) {
-    try {
-      return new URL(configured).origin;
-    } catch {
-      // fall through
-    }
-  }
+  if (process.env.NEXT_PUBLIC_SITE_URL) return siteUrl();
   return request.nextUrl.origin;
 }
 
@@ -31,5 +24,19 @@ export function originFromHeaders(h: Headers): string {
       (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
     return `${proto}://${host}`;
   }
-  return process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  return process.env.NEXT_PUBLIC_SITE_URL ? siteUrl() : "";
+}
+
+// The site address from NEXT_PUBLIC_SITE_URL as a full origin ("https://seinlo.com"). The setting may be
+// written without https:// ("seinlo.com"); that is accepted. Anything unusable falls back to seinlo.com.
+export function siteUrl(): string {
+  const raw = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+  if (raw) {
+    try {
+      return new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`).origin;
+    } catch {
+      // fall through
+    }
+  }
+  return "https://seinlo.com";
 }

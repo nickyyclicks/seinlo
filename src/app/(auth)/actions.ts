@@ -1,5 +1,6 @@
 "use server";
 
+import { siteUrl } from "@/lib/url";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -35,7 +36,7 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   if (!fullName || (!agencyName && !inviteToken) || !email) return { error: "Vul alle velden in.", email };
   if (password.length < 8) return { error: "Kies een wachtwoord van minstens 8 tekens.", email };
 
-  const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const origin = (await headers()).get("origin") ?? (process.env.NEXT_PUBLIC_SITE_URL ? siteUrl() : "");
   const supabase = await createClient();
   if (inviteToken) {
     const { data: invite } = await supabase.rpc("invite_info", { p_token: inviteToken });
@@ -76,7 +77,7 @@ export async function signInWithGoogle() {
 export async function requestPasswordReset(_: FormState, fd: FormData): Promise<FormState> {
   const email = text(fd, "email");
   if (!email || !email.includes("@")) return { error: "Vul je e-mailadres in.", email };
-  const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const origin = (await headers()).get("origin") ?? (process.env.NEXT_PUBLIC_SITE_URL ? siteUrl() : "");
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
     redirectTo: `${origin}/auth/confirm?next=/nieuw-wachtwoord`,

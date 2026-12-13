@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { siteUrl } from "@/lib/url";
 import localFont from "next/font/local";
 import "./globals.css";
 
@@ -16,7 +17,7 @@ const sans = localFont({
   variable: "--font-sans",
 });
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://seinlo.com";
+const SITE = siteUrl();
 const DESCRIPTION = "Seinlo laat marketingbureaus en freelancers elke week zien welke Nederlandse bedrijven nu marketinghulp nodig hebben, waarom, en wat je als eerste zegt.";
 
 export const metadata: Metadata = {

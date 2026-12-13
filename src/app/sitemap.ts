@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
+import { siteUrl } from "@/lib/url";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://seinlo.com";
+const SITE = siteUrl();
 
 // The public pages of the website, for search engines.
 const PAGES: [string, number][] = [
