@@ -7,7 +7,8 @@ type SecretName =
   | "SUPABASE_SECRET_KEY" // Supabase secret key (sb_secret_…): background jobs and server writes
   | "ANTHROPIC_API_KEY" // Claude: onboarding, first messages, the weekly company search and later the free website check
   | "MOLLIE_API_KEY" // payments (Phase 8)
-  | "CRON_SECRET"; // protects the endpoints that scheduled jobs call
+  | "CRON_SECRET" // protects the endpoints that scheduled jobs call
+  | "RESEND_API_KEY"; // Resend: Seinlo's own e-mails (alerts to the owner); never outreach
 
 export function requireEnv(name: SecretName): string {
   const value = process.env[name];

@@ -23,6 +23,7 @@ export function SiteFooter() {
           <nav className="sn-footer__col" aria-label="Seinlo">
             <h2>Seinlo</h2>
             <Link href="/verantwoord">Verantwoord</Link>
+            <Link href="/help">Help</Link>
             <Link href="/inloggen">Inloggen</Link>
             <Link href="/aanmelden">Probeer 14 dagen gratis</Link>
           </nav>

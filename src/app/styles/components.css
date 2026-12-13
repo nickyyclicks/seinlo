@@ -1585,3 +1585,4 @@ a.sn-ev { text-decoration: none; }
 .sn-task-add { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
 .sn-task-add__title { grid-column: span 2; }
 @media (max-width: 640px) { .sn-task-add__title { grid-column: 1 / -1; } }
+.sn-helpgroup { margin-top: var(--space-7); }

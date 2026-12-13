@@ -16,10 +16,17 @@ const sans = localFont({
   variable: "--font-sans",
 });
 
+const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://seinlo.com";
+const DESCRIPTION = "Seinlo laat marketingbureaus en freelancers elke week zien welke Nederlandse bedrijven nu marketinghulp nodig hebben, waarom, en wat je als eerste zegt.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: "Seinlo: je volgende klant gaf vandaag een signaal",
-  description:
-    "Seinlo kijkt elke dag naar Nederlandse bedrijven en vertelt je welke nu marketinghulp nodig hebben, waarom, en wat je als eerste zegt.",
+  description: DESCRIPTION,
+  applicationName: "Seinlo",
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", locale: "nl_NL", siteName: "Seinlo", title: "Seinlo: je volgende klant gaf vandaag een signaal", description: DESCRIPTION, url: "./" },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = { colorScheme: "light" };

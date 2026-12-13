@@ -36,6 +36,7 @@ const SECTIONS: LegalSection[] = [
       <li>Hostinger: hosting van de website, servers in de EU.</li>
       <li>Anthropic (Claude): de AI die websites leest, bedrijven zoekt en teksten voorstelt. Anthropic zit in de Verenigde Staten. Daarvoor gelden de standaardcontractbepalingen van de Europese Commissie. Anthropic gebruikt wat Seinlo stuurt niet om zijn AI te trainen.</li>
       <li>Mollie: betalingen, gevestigd in Nederland.</li>
+      <li>Resend: het versturen van e-mails van Seinlo zelf, zoals meldingen over je account.</li>
       <li>Google PageSpeed: meet de snelheid van bedrijfswebsites. Daar gaat alleen het adres van een website naartoe.</li>
     </ul>,
   ] },
@@ -44,6 +45,7 @@ const SECTIONS: LegalSection[] = [
   ] },
   { title: "Cookies", body: [
     "Seinlo gebruikt alleen cookies die nodig zijn om je ingelogd te houden. We gebruiken geen cookies om je te volgen en geen advertentiecookies. Daarom vragen we geen toestemming met een cookiemelding.",
+    "Op de website tellen we hoe vaak elke pagina bekeken wordt en van welke website bezoekers komen. Dat gebeurt zonder cookie en zonder je IP-adres op te slaan; we weten dus niet wie er keek.",
   ] },
   { title: "Je rechten", body: [
     <p key="r" className="sn-body">
