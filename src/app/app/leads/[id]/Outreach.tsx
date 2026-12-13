@@ -30,11 +30,12 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function Outreach({ leadId, initial, defaultFormality, blocked }: {
+export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "signals" }: {
   leadId: string;
   initial: OutreachDraft | null;
   defaultFormality: "je" | "u";
   blocked: "do_not_contact" | "no_signals" | null;
+  basis?: "signals" | "website";
 }) {
   const [draft, setDraft] = useState(initial);
   const [form, setForm] = useState<"je" | "u">(defaultFormality);
@@ -89,7 +90,7 @@ export function Outreach({ leadId, initial, defaultFormality, blocked }: {
           <p className="sn-body sn-muted">
             {blocked === "do_not_contact"
               ? "Voor dit bedrijf schrijft Seinlo geen berichten, omdat het heeft aangegeven niet benaderd te willen worden."
-              : "Zodra er een actueel signaal is, kan Seinlo hier een eerste bericht voor je schrijven."}
+              : "Seinlo zag nog geen signaal en dit bedrijf heeft geen website om iets over te zeggen. Zodra er een signaal is, kan Seinlo hier een eerste bericht schrijven."}
           </p>
         </div>
       </section>
@@ -103,7 +104,7 @@ export function Outreach({ leadId, initial, defaultFormality, blocked }: {
       {!draft ? (
         <div className="sn-card sn-stack sn-stack--s">
           <p className="sn-body">
-            Seinlo schrijft een eerste bericht, een opvolgbericht en een kort belscript. Alleen op basis van de signalen hierboven, in je eigen schrijfstijl.
+            {basis === "signals" ? "Seinlo schrijft een eerste bericht, een opvolgbericht en een kort belscript. Alleen op basis van de signalen bij Signalen, in je eigen schrijfstijl." : "Er is nog geen signaal. Seinlo schrijft daarom een voorzichtig eerste bericht op basis van wat op hun eigen website staat, met een opvolgbericht en een kort belscript, in je eigen schrijfstijl."}
           </p>
           {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
           <div>

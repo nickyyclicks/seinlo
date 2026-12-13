@@ -18,31 +18,43 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
   const [error, setError] = useState("");
   const [started, setStarted] = useState(false);
   const [focus, setFocus] = useState("");
-  const busy = state.running || (started && !state.lastProblem && !error);
-  // When a search finishes while this page is open, say so clearly.
+  // Busy from the moment the button is pressed: on the live server the start can take as long as
+  // the search itself, so the page does not wait for it before saying that Seinlo is searching.
+  const busy = state.running || (started && !error);
+  // When a search finishes while this page is open, say so clearly, with why it found fewer than asked.
   const seen = useRef(state.lastFound?.id ?? null);
+  const seenProblem = useRef(state.lastProblem?.id ?? null);
   const [done, setDone] = useState<{ at: number; leads: number } | null>(null);
   useEffect(() => {
     const id = state.lastFound?.id ?? null;
-    if (id && id !== seen.current) setDone({ at: Date.now(), leads: state.lastFound?.leads ?? 0 });
+    if (id && id !== seen.current) { setDone({ at: Date.now(), leads: state.lastFound?.leads ?? 0 }); setStarted(false); }
     seen.current = id;
-  }, [state.lastFound]);
+    const pid = state.lastProblem?.id ?? null;
+    if (pid && pid !== seenProblem.current) setStarted(false);
+    seenProblem.current = pid;
+  }, [state.lastFound, state.lastProblem]);
   const doneText = done ? (done.leads === 1 ? "Klaar: 1 nieuw bedrijf gevonden" : `Klaar: ${done.leads} nieuwe bedrijven gevonden`) : "";
+  const fewer = done && state.lastFound && done.leads < perSearch ? fewerText(state.lastFound, perSearch) : "";
 
   useEffect(() => {
     if (!state.running && !started) return;
     const t = setInterval(() => router.refresh(), 6000);
     return () => clearInterval(t);
   }, [state.running, started, router]);
-  // The search finished: stop asking.
-  useEffect(() => { if (started && !state.running && (state.lastFound || state.lastProblem)) setStarted(false); }, [started, state]);
+  // Safety net: stop asking after 20 minutes, whatever happened.
+  useEffect(() => {
+    if (!started) return;
+    const t = setTimeout(() => setStarted(false), 20 * 60_000);
+    return () => clearTimeout(t);
+  }, [started]);
 
   const search = () => {
     setError("");
+    setDone(null);
+    setStarted(true);
     start(async () => {
       const res = await startSearch(focus);
-      if (!res.ok) { setError(res.message ?? "Het zoeken kon niet starten."); return; }
-      setStarted(true);
+      if (!res.ok) { setStarted(false); setError(res.message ?? "Het zoeken kon niet starten."); return; }
       router.refresh();
     });
   };
@@ -68,7 +80,7 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
   return (
     <div className="sn-today__search-action">
       <DoneToast stamp={done?.at ?? null} text={doneText} />
-      {done && <p className="sn-notice sn-notice--ok" role="status">{doneText}. Je ziet ze bij Nieuwe leads en op de pagina Leads.</p>}
+      {done && <p className="sn-notice sn-notice--ok" role="status">{doneText}. Je ziet ze bij Nieuwe leads en op de pagina Leads.{fewer && <> {fewer}</>}</p>}
       {state.lastProblem && (
         <p className="sn-notice sn-notice--error" role="status">
           {state.lastProblem.status === "empty"
@@ -107,4 +119,22 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
       )}
     </div>
   );
+}
+
+// Why a search found fewer companies than asked, from what the check turned down.
+const REJECT_TEXT: Record<string, string> = {
+  "geen KVK-nummer op de website": "geen KVK-nummer op de site",
+  "geen adres op de website": "geen adres op de site",
+  "adres niet gevonden bij PDOK": "een adres dat niet bestaat",
+  "buiten het werkgebied": "buiten je werkgebied",
+  "lijkt een eenmanszaak": "een eenmanszaak",
+  "wil geen acquisitie": "geen acquisitie gewenst",
+  "website niet bereikbaar": "website niet bereikbaar",
+  "website vraagt geen bots": "website weert automatische bezoekers",
+};
+function fewerText(found: NonNullable<SearchState["lastFound"]>, asked: number) {
+  const top = Object.entries(found.rejected).filter(([k]) => REJECT_TEXT[k]).sort((a, b) => b[1] - a[1]).slice(0, 3)
+    .map(([k, n]) => `${REJECT_TEXT[k]} (${n})`);
+  const base = `Je vroeg om ${asked}. Seinlo neemt alleen bedrijven op die door de controle komen`;
+  return top.length ? `${base}; van de ${found.checked} bekeken bedrijven vielen er af om: ${top.join(", ")}.` : `${base}, en er kwamen er deze keer niet meer door.`;
 }

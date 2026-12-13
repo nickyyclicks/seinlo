@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Check, ImageUp, Trash2 } from "lucide-react";
-import { DoneToast, Spinner } from "@/components/Feedback";
+import { DoneToast, Spinner, useSlow } from "@/components/Feedback";
 import { brandColor, MAX_LOGO_BYTES } from "@/lib/audit/brand";
 import { saveBranding, type BrandState } from "./actions";
 
@@ -10,6 +10,7 @@ type Props = { color: string | null; logo: string | null; email: string; phone: 
 
 export function BrandingForm({ color, logo, email, phone, website, agencyName }: Props) {
   const [state, action, pending] = useActionState<BrandState, FormData>(saveBranding, {});
+  const slow = useSlow(pending);
   const [hex, setHex] = useState(brandColor(color));
   const [logoData, setLogoData] = useState<string | null>(logo);
   const [logoField, setLogoField] = useState("keep");
@@ -83,6 +84,7 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
       </div>
       <div className="sn-formfoot">
         <button className="sn-pbtn" disabled={pending}>{pending ? <><Spinner />Bezig met opslaan</> : "Huisstijl opslaan"}</button>
+        {slow && <span className="sn-body-s sn-muted" role="status">Dit duurt langer dan normaal. Herlaad de pagina: wat je opsloeg, is meestal al bewaard.</span>}
         {state.saved && !pending && !unsaved && <span className="sn-saved-inline"><Check aria-hidden="true" />Opgeslagen</span>}
       </div>
       <DoneToast stamp={stamp} text="Je huisstijl is opgeslagen" />

@@ -45,13 +45,35 @@ export function addDays(day: string, n: number) {
   return fromDate(d);
 }
 
-// A step planned on a Saturday or Sunday moves to the Monday after.
-export function workday(day: string) {
-  const w = toDate(day).getUTCDay();
-  return w === 6 ? addDays(day, 2) : w === 0 ? addDays(day, 1) : day;
+// Easter Sunday (Gregorian calendar, the "anonymous" method).
+function easter(y: number) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4;
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return `${y}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
-// The date of a plan step: "day" days after the start, never in a weekend.
+// Dutch public holidays on which most companies are closed.
+export function isHoliday(day: string) {
+  const y = Number(day.slice(0, 4));
+  const e = easter(y);
+  const kings = toDate(`${y}-04-27`).getUTCDay() === 0 ? `${y}-04-26` : `${y}-04-27`;
+  return [`${y}-01-01`, addDays(e, -2), addDays(e, 1), kings, `${y}-05-05`, addDays(e, 39), addDays(e, 50), `${y}-12-25`, `${y}-12-26`].includes(day);
+}
+
+// A step planned on a weekend or a Dutch public holiday moves to the next working day.
+export function workday(day: string) {
+  let d = day;
+  for (let i = 0; i < 10; i++) {
+    const w = toDate(d).getUTCDay();
+    if (w !== 0 && w !== 6 && !isHoliday(d)) return d;
+    d = addDays(d, 1);
+  }
+  return d;
+}
+
+// The date of a plan step: "day" days after the start, never in a weekend or on a public holiday.
 export const stepDate = (start: string, day: number) => workday(addDays(start, Math.max(0, Math.min(120, Math.round(day)))));
 
 export const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(toDate(v).getTime());

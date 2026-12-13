@@ -1,11 +1,12 @@
 "use client";
 
-import { DoneToast, Spinner } from "@/components/Feedback";
+import { DoneToast, Spinner, useSlow } from "@/components/Feedback";
 import { useActionState, useEffect, useState } from "react";
 import { saveWritingStyle, type StyleState } from "./actions";
 
 export function WritingStyleForm({ tone, sample, formality }: { tone: string; sample: string; formality: "je" | "u" }) {
   const [state, action, pending] = useActionState<StyleState, FormData>(saveWritingStyle, {});
+  const slow = useSlow(pending);
   const [stamp, setStamp] = useState(0);
   useEffect(() => { if (state.saved) setStamp(Date.now()); }, [state]);
   const [form, setForm] = useState<"je" | "u">(formality);
@@ -34,6 +35,7 @@ export function WritingStyleForm({ tone, sample, formality }: { tone: string; sa
       </div>
       <div>
         <button className="sn-pbtn" disabled={pending}>{pending ? <><Spinner />Bezig met opslaan</> : "Schrijfstijl opslaan"}</button>
+        {slow && <span className="sn-body-s sn-muted" role="status">Dit duurt langer dan normaal. Herlaad de pagina: wat je opsloeg, is meestal al bewaard.</span>}
       </div>
     </form>
   );

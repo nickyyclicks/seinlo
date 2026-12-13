@@ -35,6 +35,7 @@ export type ScoreCompany = {
   size_band: (typeof COMPANY_SIZES)[number]["id"] | null; // null = unknown
   province: string | null;
   municipality: string | null;
+  city?: string | null;
   website_domain: string | null;
   do_not_contact: boolean;
   is_active: boolean;
@@ -157,7 +158,7 @@ export function scoreLead(input: {
     fitLines.push(`Grootte: ${label}, ${dist === 0 ? "past bij je voorkeur" : dist === 1 ? "net naast je voorkeur" : "buiten je voorkeur"} (${size} van 10).`);
   }
 
-  const place = company.municipality ?? company.province ?? "";
+  const place = company.city ?? company.municipality ?? company.province ?? "";
   const location = agency.whole_country ? 3 : 5;
   fitLines.push(agency.whole_country ? `Locatie: ${place || "Nederland"}, je werkt in heel Nederland (3 van 5).` : `Locatie: ${place}, in je werkgebied (5 van 5).`);
   const fitPoints = sector + size + location;
@@ -167,7 +168,7 @@ export function scoreLead(input: {
   const sources = new Set(fitting.map((s) => s.source_name));
   const items = fitting.reduce((n, s) => n + s.evidence_count, 0);
   const evidencePoints = Math.min(8, types.size * 4) + (sources.size >= 2 ? 4 : 0) + (items >= 3 ? 3 : 0);
-  const evidenceLines = [`${types.size} ${types.size === 1 ? "soort signaal" : "soorten signalen"} uit ${sources.size} ${sources.size === 1 ? "bron" : "bronnen"} (${sources.size >= 2 ? "onafhankelijk bevestigd" : "één bron"}), ${items} ${items === 1 ? "bewijsstuk" : "bewijsstukken"}.`];
+  const evidenceLines = !types.size ? ["Nog geen signaal gevonden, dus nog geen bewijs. De score komt uit het soort klant en hoe goed het bedrijf bij je past."] : [`${types.size} ${types.size === 1 ? "soort signaal" : "soorten signalen"} uit ${sources.size} ${sources.size === 1 ? "bron" : "bronnen"} (${sources.size >= 2 ? "onafhankelijk bevestigd" : "één bron"}), ${items} ${items === 1 ? "bewijsstuk" : "bewijsstukken"}.`];
 
   // ---- Feedback (-5..+5) ----
   let fb = 0;
@@ -183,7 +184,7 @@ export function scoreLead(input: {
   fb = Math.max(-5, Math.min(5, fb));
 
   const parts: Part[] = [
-    { key: "signals", label: "Signalen", points: round1(signalPoints), max: 50, lines: signalLines },
+    { key: "signals", label: fitting.length ? "Signalen en soort klant" : "Soort klant", points: round1(signalPoints), max: 50, lines: signalLines },
     { key: "fit", label: "Past bij je", points: fitPoints, max: 30, lines: fitLines },
     { key: "evidence", label: "Bewijs", points: evidencePoints, max: 15, lines: evidenceLines },
   ];
@@ -196,7 +197,10 @@ export function scoreLead(input: {
   ].join("\n").slice(0, 2000);
 
   const fitBits = [sector === 15 ? fitLines[0].match(/"([^"]+)"/)?.[1] : null, size === 10 && company.size_band ? COMPANY_SIZES.find((s) => s.id === company.size_band)!.label.toLowerCase() : null, place || null].filter(Boolean);
-  const lead = match ? [`${match.buyerType.charAt(0).toUpperCase()}${match.buyerType.slice(1)}${match.need ? `: ${match.need}` : ""}`] : [];
+  // "Transportbedrijf: Transportbedrijf met…": when the need already starts with the kind of client, show the need alone.
+  const cap = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
+  const repeats = !!match?.need && match.need.toLowerCase().startsWith(match.buyerType.toLowerCase().split(" ")[0]);
+  const lead = match ? [repeats ? cap(match.need!) : `${cap(match.buyerType)}${match.need ? `: ${match.need}` : ""}`] : [];
   const reasonParts = [...lead, ...valued.filter((v) => relevance(v.s.type) >= FIT).slice(0, match ? 1 : 2).map((v) => v.s.summary)];
   const reason = `${reasonParts.map((p) => p.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
 

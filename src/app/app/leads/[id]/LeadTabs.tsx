@@ -1,21 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export type LeadTab = { id: string; label: string; content: React.ReactNode };
 
 // Tabs inside the lead page. The address can open one directly: /app/leads/…#bericht
 export function LeadTabs({ tabs }: { tabs: LeadTab[] }) {
   const [current, setCurrent] = useState(tabs[0]?.id);
+  const box = useRef<HTMLElement>(null);
   useEffect(() => {
-    const pick = () => { const h = window.location.hash.slice(1); if (tabs.some((t) => t.id === h)) setCurrent(h); };
-    pick();
-    window.addEventListener("hashchange", pick);
-    return () => window.removeEventListener("hashchange", pick);
+    // A link such as "Schrijf eerste bericht" opens its tab and scrolls to it, so the change is visible.
+    const pick = (scroll: boolean) => {
+      const h = window.location.hash.slice(1);
+      if (!tabs.some((t) => t.id === h)) return;
+      setCurrent(h);
+      if (scroll) box.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+    pick(false);
+    const onHash = () => pick(true);
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
   }, [tabs]);
   const choose = (id: string) => { setCurrent(id); history.replaceState(null, "", `#${id}`); };
   return (
-    <section className="sn-bx" aria-label="Over deze lead">
+    <section ref={box} className="sn-bx sn-leadtabs" aria-label="Over deze lead">
       <div className="sn-bx__head">
         <h2 className="sn-bx__title">{tabs.find((t) => t.id === current)?.label}</h2>
         <div className="sn-segs" role="tablist" aria-label="Onderdelen">

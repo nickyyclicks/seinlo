@@ -36,7 +36,7 @@ export async function listLeads(db: SupabaseClient, agencyId: string): Promise<L
     reason: r.reason,
     status: r.status,
     name: r.company!.name,
-    place: r.company!.municipality ?? r.company!.city ?? "",
+    place: r.company!.city ?? r.company!.municipality ?? "",
     website: r.company!.website_domain ?? null,
     signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN.includes(t) && fits(fitMap, t)))],
     shortlistedOn: r.shortlisted_on,
@@ -131,13 +131,13 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
       id: lead.id, score: lead.score, reason: lead.reason, status: lead.status, feedback: lead.feedback, notes: lead.notes ?? "",
       dealValueCents: lead.deal_value_cents, assignedTo: lead.assigned_to, createdAt: lead.created_at,
       lostReason: lead.lost_reason, feedbackReason: lead.feedback_reason,
-      why: lead.stored?.components.parts ?? null, scoredAt: lead.stored?.computed_at ?? null,
+      why: tidyWhy(lead.stored?.components.parts ?? null), scoredAt: lead.stored?.computed_at ?? null,
       buyerType: lead.buyer_type, need: lead.need, painPoints: painPointsFromRow(lead.pain_points),
     },
     company: {
       id: company.id as string, name: company.name as string, legalForm: company.legal_form as string | null,
       street: company.street as string | null, houseNumber: company.house_number as string | null, postcode: company.postcode as string | null,
-      place: (company.municipality ?? company.city ?? "") as string, province: company.province as string | null,
+      place: (company.city ?? company.municipality ?? "") as string, province: company.province as string | null,
       sectors: company.sectors ?? [], sizeBand: company.size_band as string | null, website: company.website_domain as string | null,
       doNotContact: !!company.do_not_contact, needsReverification: !!company.needs_reverification, fetchedAt: company.last_seen_at as string,
       fieldSources, identifiers,
@@ -173,4 +173,16 @@ function evidenceOf(raw: unknown, sourceUrl: string): EvidenceLink[] {
 function safeUrl(u: unknown): string | null {
   if (typeof u !== "string") return null;
   try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.toString() : null; } catch { return null; }
+}
+
+// Scores saved before 13 December 2026 called the kind-of-client points "Signalen", also with no signal
+// at all, and said "0 soorten signalen uit 0 bronnen". Shown in the current wording.
+function tidyWhy(parts: LeadDetail["lead"]["why"]): LeadDetail["lead"]["why"] {
+  if (!parts) return parts;
+  const none = parts.some((p) => p.label === "Bewijs" && p.points === 0 && p.lines.some((l) => l.startsWith("0 soorten")));
+  return parts.map((p) => {
+    if (none && p.label === "Signalen") return { ...p, label: "Soort klant" };
+    if (none && p.label === "Bewijs") return { ...p, lines: ["Nog geen signaal gevonden, dus nog geen bewijs. De score komt uit het soort klant en hoe goed het bedrijf bij je past."] };
+    return p;
+  });
 }

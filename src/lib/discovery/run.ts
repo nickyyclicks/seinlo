@@ -96,17 +96,18 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
   }
 }
 
-// Websites not to suggest again: this agency's leads, companies that asked not to be contacted, and
+// Websites not to suggest again: this agency's leads and the leads it deleted, companies that asked not to be contacted, and
 // websites that failed the check in the last 90 days.
 async function knownDomains(db: SupabaseClient, agencyId: string): Promise<Set<string>> {
   const since = new Date(Date.now() - SKIP_DAYS * 864e5).toISOString();
-  const [leads, blocked, skipped] = await Promise.all([
+  const [leads, removed, blocked, skipped] = await Promise.all([
     db.from("leads").select("company:companies(website_domain)").eq("agency_id", agencyId).limit(2000),
+    db.from("lead_removals").select("company:companies(website_domain)").eq("agency_id", agencyId).limit(2000),
     db.from("companies").select("website_domain").eq("do_not_contact", true).not("website_domain", "is", null).limit(2000),
     db.from("discovery_skipped_domains").select("domain").gte("checked_at", since).limit(5000),
   ]);
   const out = new Set<string>();
-  for (const r of (leads.data ?? []) as unknown as { company: { website_domain: string | null } | null }[]) if (r.company?.website_domain) out.add(r.company.website_domain);
+  for (const r of [...(leads.data ?? []), ...(removed.data ?? [])] as unknown as { company: { website_domain: string | null } | null }[]) if (r.company?.website_domain) out.add(r.company.website_domain);
   for (const r of (blocked.data ?? []) as { website_domain: string }[]) out.add(r.website_domain);
   for (const r of (skipped.data ?? []) as { domain: string }[]) out.add(r.domain);
   return out;

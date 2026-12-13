@@ -1,5 +1,6 @@
 "use client";
 
+import { VAT_SENTENCE } from "@/lib/company";
 import { useActionState, useState } from "react";
 import { Check } from "lucide-react";
 import { PLANS, type PlanId } from "@/lib/plans";
@@ -72,6 +73,7 @@ export function CheckoutForm({ chosen, billing }: { chosen: PlanId; billing: Bil
           </dl>
           <div className="sn-sum__total"><span>Vandaag</span><b>{euroText(price.totalCents)}</b></div>
           <ul className="sn-sum__list">{picked.features.map((x) => <li key={x}><Check aria-hidden="true" />{x}</li>)}</ul>
+          {VAT_SENTENCE && <p className="sn-body-s sn-muted">{VAT_SENTENCE}</p>}
           {state.error && <p className="sn-notice sn-notice--error" role="alert">{state.error}</p>}
           <button className="sn-pbtn sn-pbtn--ink sn-pbtn--lg sn-pbtn--block" disabled={pending}>{pending ? "Betaling klaarzetten…" : "Ga naar betalen"}</button>
           <p className="sn-body-s sn-muted">Daarna elke {interval === "year" ? "jaar" : "maand"} automatisch hetzelfde bedrag{PRICE_NOTE && `, ${PRICE_NOTE}`}. Opzeggen kan altijd. Je betaalt veilig via Mollie, met iDEAL, creditcard of een andere methode.</p>

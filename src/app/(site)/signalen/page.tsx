@@ -31,7 +31,8 @@ export default function SignalsPage() {
           <h1 className="sn-display-xl">Vijf signalen dat een bedrijf je nodig heeft.</h1>
           <p className="sn-pagehead__lead">
             Elk signaal heeft een eigen vorm en kleur, zodat je in één oogopslag ziet waarom een bedrijf op je lijst staat.
-            En elk signaal toont waar het vandaan komt.
+            En elk signaal toont waar het vandaan komt. Maak je video of social media, dan kijkt Seinlo daarnaast of een bedrijf
+            nog geen video op de site heeft of zijn social media laat liggen.
           </p>
         </header>
       </div>

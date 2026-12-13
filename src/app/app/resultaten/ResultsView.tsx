@@ -57,7 +57,7 @@ export function ResultsView({ own, market, feedback, sharing, won }: Props) {
       <section className="sn-bigstats" aria-label="Opbrengst">
         <Big num={euroText(own.revenueCents)} label="Omzet via Seinlo" note={own.revenueThisYearCents ? `${euroText(own.revenueThisYearCents)} dit jaar` : undefined} />
         <Big num={String(own.won)} label="Opdrachten gewonnen" note={own.averageDealCents ? `gem. ${euroText(own.averageDealCents)}` : undefined} />
-        <Big num={own.winRate == null ? `${own.won} van ${decided}` : pct(own.winRate)} label="Gewonnen van afgerond" note={own.winRate == null ? "% vanaf 5" : undefined} />
+        <Big num={own.winRate == null ? (decided ? `${own.won} van ${decided}` : "Nog niets") : pct(own.winRate)} label={decided ? "Gewonnen van je afgeronde leads" : "Afgerond: nog geen lead gewonnen of verloren"} note={own.winRate == null && decided ? "Percentage vanaf 5 afgeronde leads" : undefined} />
         <Big num={own.medianDays == null ? "–" : `${own.medianDays} ${own.medianDays === 1 ? "dag" : "dagen"}`} label="Tijd tot gewonnen" />
       </section>
       {noValue > 0 && (

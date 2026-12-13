@@ -25,3 +25,30 @@ export function DoneToast({ stamp, text, tone = "ok" }: { stamp: number | string
     </div>
   );
 }
+
+// A short message from anywhere in the app ("Lead bewaard"), shown by the one ToastHost in the app
+// layout. It stays visible when the component that sent it is replaced by a page refresh.
+export function toast(text: string, tone: "ok" | "error" = "ok") {
+  window.dispatchEvent(new CustomEvent("sn-toast", { detail: { text, tone } }));
+}
+
+export function ToastHost() {
+  const [msg, setMsg] = useState<{ text: string; tone: "ok" | "error"; at: number } | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => setMsg({ ...(e as CustomEvent<{ text: string; tone: "ok" | "error" }>).detail, at: Date.now() });
+    window.addEventListener("sn-toast", on);
+    return () => window.removeEventListener("sn-toast", on);
+  }, []);
+  return <DoneToast stamp={msg?.at ?? null} text={msg?.text ?? ""} tone={msg?.tone} />;
+}
+
+// True once something has been busy for longer than `ms`: then the page can say what to do.
+export function useSlow(busy: boolean, ms = 15000) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    if (!busy) { setSlow(false); return; }
+    const t = setTimeout(() => setSlow(true), ms);
+    return () => clearTimeout(t);
+  }, [busy, ms]);
+  return slow;
+}

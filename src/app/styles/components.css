@@ -368,9 +368,9 @@
 .sn-menu > summary::-webkit-details-marker { display: none; }
 .sn-menu > summary svg { width: 20px; height: 20px; }
 .sn-menu__panel { position: absolute; left: var(--space-3); right: var(--space-3); top: calc(100% - var(--space-2)); z-index: 20; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3); background: var(--surface-raised); border-radius: var(--radius-xl); box-shadow: var(--shadow-float); }
-.sn-menu__panel a:not(.sn-btn) { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-m); color: var(--ink); font: 500 17px var(--font-sans); text-decoration: none; }
+.sn-menu__panel a:not(.sn-btn):not(.sn-pbtn) { display: flex; align-items: center; min-height: 48px; padding: 0 var(--space-3); border-radius: var(--radius-m); color: var(--ink); font: 500 17px var(--font-sans); text-decoration: none; }
 .sn-menu__panel a[aria-current="page"] { background: var(--signal-soft); font-weight: 600; }
-.sn-menu__panel .sn-btn { margin-top: var(--space-2); }
+.sn-menu__panel .sn-btn, .sn-menu__panel .sn-pbtn { margin-top: var(--space-2); }
 @media (max-width: 860px) {
   .sn-topbar { flex-wrap: nowrap; }
   .sn-topbar__links, .sn-topbar__actions { display: none; }
@@ -651,8 +651,8 @@ a.sn-chip { text-decoration: none; }
 
 /* Phase 8: house style settings and website checks in the app */
 .sn-brandlogo { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.sn-brandlogo__preview { display: grid; place-items: center; width: 160px; height: 72px; padding: var(--space-2); border-radius: var(--radius-m); background: var(--paper); }
-.sn-brandlogo__preview img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.sn-brandlogo__preview { display: grid; place-items: center; overflow: hidden; width: 160px; height: 72px; padding: var(--space-2); border-radius: var(--radius-m); background: var(--paper); }
+.sn-brandlogo__preview img { display: block; width: auto; height: auto; max-width: 144px; max-height: 56px; object-fit: contain; }
 .sn-brandlogo__pick { cursor: pointer; }
 .sn-brandlogo__pick:focus-within { outline: 2px solid var(--signal-ink); outline-offset: 2px; }
 .sn-brandcolor { display: flex; gap: var(--space-2); align-items: center; }
@@ -1537,7 +1537,7 @@ a.sn-ev { text-decoration: none; }
 .sn-modal { border: 0; padding: 0; border-radius: 24px; width: min(640px, calc(100vw - 24px)); max-height: calc(100vh - 32px); background: var(--surface); color: var(--ink); box-shadow: var(--shadow-float); }
 .sn-modal--wide { width: min(980px, calc(100vw - 24px)); height: calc(100vh - 32px); }
 .sn-modal::backdrop { background: rgba(20, 22, 30, .45); }
-.sn-modal > * { margin: 0; }
+.sn-modal > :not(dialog) { margin: 0; }
 .sn-modal__head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; padding: 20px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .sn-modal > .sn-stack, .sn-modal > form, .sn-modal > .sn-notice { padding: 20px 24px; }
 .sn-modal > .sn-notice { margin: 16px 24px 0; padding: 12px 16px; }
@@ -1586,3 +1586,30 @@ a.sn-ev { text-decoration: none; }
 .sn-task-add__title { grid-column: span 2; }
 @media (max-width: 640px) { .sn-task-add__title { grid-column: 1 / -1; } }
 .sn-helpgroup { margin-top: var(--space-7); }
+
+/* Planning week: titles may wrap instead of being cut off; on phones a list replaces the grid. */
+.sn-wk { grid-template-columns: 200px repeat(7, minmax(0, 1fr)); }
+.sn-ev { white-space: normal; align-items: flex-start; }
+.sn-ev svg { margin-top: 1.5px; }
+.sn-ev__t { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.sn-wk-list { display: none; }
+@media (max-width: 720px) {
+  .sn-wk-list { display: block; }
+  .sn-wk-grid { display: none; }
+}
+
+/* Phones: windows use the full width, their header wraps, and the close button is easy to tap.
+   The lead tabs wrap onto two lines instead of hiding Tijdlijn and Notities. */
+@media (max-width: 760px) {
+  .sn-modal { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); border-radius: 20px; overflow-x: hidden; }
+  .sn-modal--wide { width: calc(100vw - 16px); height: calc(100dvh - 16px); }
+  .sn-modal__head { flex-wrap: wrap; padding: 16px; gap: 10px; }
+  .sn-modal__head .sn-hz { flex-wrap: wrap; }
+  .sn-modal__head .sn-save { width: 44px; height: 44px; }
+  .sn-modal > .sn-stack, .sn-modal > form { padding: 16px; }
+  .sn-jm { padding: 20px 12px 36px; }
+  .sn-jm__node { padding: 12px; gap: 10px; }
+  .sn-leadtabs .sn-segs { display: flex; flex-wrap: wrap; overflow: visible; border-radius: 18px; }
+  .sn-leadtabs .sn-segs button { padding: 0 12px; }
+  .sn-toast { bottom: 96px; max-width: calc(100vw - 32px); }
+}

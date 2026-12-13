@@ -3,7 +3,7 @@ import { ChevronLeft, ExternalLink, PenLine, TriangleAlert } from "lucide-react"
 import { Dots, SignalPill, initialsOf } from "@/components/Pieces";
 import { SaveButton } from "@/components/SaveButton";
 import type { LeadDetail } from "@/lib/leads";
-import { buildTimeline, dayText, sourceLabel, type DetailSignal } from "@/lib/leads-shared";
+import { buildTimeline, dayText, looksLikeService, sourceLabel, type DetailSignal } from "@/lib/leads-shared";
 import { COMPANY_SIZES } from "@/lib/agency-profile";
 import { sectorName } from "@/lib/scoring/dictionaries";
 import type { OutreachDraft } from "@/lib/outreach/store";
@@ -15,6 +15,7 @@ import { CompanyBrief } from "./CompanyBrief";
 import { DealPlan } from "./DealPlan";
 import { LeadTabs } from "./LeadTabs";
 import { PhaseSelect } from "./PhaseSelect";
+import { DeleteLead } from "./DeleteLead";
 import type { PlanInfo } from "@/lib/tasks/load";
 import type { Task } from "@/lib/tasks/shape";
 import type { AuditListItem } from "@/lib/audit/store";
@@ -44,7 +45,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
   const signals = (
     <div className="sn-stack">
       {open.length === 0 ? (
-        <p className="sn-body sn-muted">Er zijn op dit moment geen signalen die passen bij je diensten.</p>
+        <p className="sn-body sn-muted">Seinlo zag bij dit bedrijf nog geen actueel signaal, zoals een vacature of een trage website. Het staat in je lijst omdat het het soort klant is dat jouw diensten koopt.{company.website && !company.doNotContact ? " Je kunt toch een eerste bericht laten schrijven: dat gaat dan over wat op hun eigen website staat." : ""}</p>
       ) : (
         <div className="sn-tblwrap">
           <table className="sn-tbl">
@@ -116,6 +117,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
         <div className="sn-head__actions">
           <SaveButton leadId={lead.id} status={lead.status} withText />
           <PhaseSelect key={lead.status} leadId={lead.id} status={lead.status} />
+          <DeleteLead leadId={lead.id} company={company.name} />
           {!company.doNotContact && <a href="#bericht" className="sn-pbtn sn-pbtn--ink"><PenLine aria-hidden="true" />Schrijf eerste bericht</a>}
         </div>
       </div>
@@ -153,7 +155,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
 
           <LeadTabs tabs={[
             { id: "signalen", label: "Signalen", content: signals },
-            { id: "bericht", label: "Bericht", content: <Outreach leadId={lead.id} initial={draft} defaultFormality={defaultFormality} blocked={company.doNotContact ? "do_not_contact" : open.length === 0 ? "no_signals" : null} /> },
+            { id: "bericht", label: "Bericht", content: <Outreach leadId={lead.id} initial={draft} defaultFormality={defaultFormality} blocked={company.doNotContact ? "do_not_contact" : open.length === 0 && !lead.painPoints.length && !company.website ? "no_signals" : null} basis={open.length ? "signals" : "website"} /> },
             { id: "audit", label: "Audit", content: <LeadAudit leadId={lead.id} audits={audits} origin={origin} hasWebsite={!!company.website} blocked={company.doNotContact} /> },
             { id: "website", label: "Website", content: website },
             { id: "tijdlijn", label: "Tijdlijn", content: history },
@@ -210,6 +212,7 @@ function SignalRow({ s }: { s: DetailSignal }) {
 
 // What the company says about itself on its own website: facts with the page they come from, no assessment.
 function SiteProfile({ p }: { p: NonNullable<LeadDetail["company"]["profile"]> }) {
+  const offer = p.services.filter((x) => looksLikeService(x.name));
   const routes = [
     p.contact.form && "contactformulier", p.contact.phone && "telefoon", p.contact.email && "e-mail",
     p.contact.whatsapp && "WhatsApp", p.contact.booking && "online afspraak maken",
@@ -221,7 +224,7 @@ function SiteProfile({ p }: { p: NonNullable<LeadDetail["company"]["profile"]> }
     <section className="sn-card sn-stack sn-stack--s" aria-labelledby="h-site">
       <h2 id="h-site" className="sn-section__title">Op hun website</h2>
       <dl className="sn-facts">
-        {p.services.length > 0 && <Fact label="Diensten en producten">{p.services.slice(0, 8).map((x) => x.name).join(", ")}</Fact>}
+        {offer.length > 0 && <Fact label="Diensten en producten">{offer.slice(0, 8).map((x) => x.name).join(", ")}</Fact>}
         {routes.length > 0 && <Fact label="Contact">{routes.join(", ")}{p.contact.contactPage && <> ({ext(p.contact.contactPage, "contactpagina")})</>}</Fact>}
         {p.socials.length > 0 && <Fact label="Sociale media">{p.socials.map((x, i) => <span key={x.network}>{i > 0 && ", "}{ext(x.url, x.network)}</span>)}</Fact>}
         {p.technologies.length > 0 && <Fact label="Techniek">{p.technologies.map((x) => x.name).join(", ")}</Fact>}

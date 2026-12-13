@@ -40,7 +40,7 @@ export default function PricingPage() {
         <header className="sn-pagehead">
           <p className="sn-kicker">Prijzen</p>
           <h1 className="sn-display-xl">Eén nieuwe klant betaalt een jaar.</h1>
-          <p className="sn-pagehead__lead">14 dagen gratis, zonder creditcard. Jaarabonnementen krijgen 2 maanden cadeau.</p>
+          <p className="sn-pagehead__lead">14 dagen gratis, zonder creditcard. Jaarabonnementen krijgen 2 maanden cadeau. {VAT_SENTENCE}</p>
         </header>
         <Pricing />
       </div>

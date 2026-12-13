@@ -43,4 +43,19 @@ try { await as("authenticated", u, `insert into lead_events (lead_id, agency_id,
 try { await as("authenticated", u, `update leads set score=99 where id=$1`, [lead]); bad("user changed score"); } catch { ok("users cannot change the score"); }
 q = await as("authenticated", u2, `select status from leads where id=$1`, [lead2]);
 q.rows[0]?.status === "new" ? ok("same company, other agency: own independent lead") : bad("independent");
+// ---- Deleting leads (test report 13 December 2026) ----
+q = await as("authenticated", u2, `delete from leads where id=$1 returning id`, [lead]);
+q.rows.length === 0 ? ok("other agency cannot delete this lead") : bad("cross-agency delete");
+try { await as("authenticated", u2, `insert into lead_removals (agency_id, company_id) values ($1, $2)`, [ag, c]); bad("removal for other agency"); } catch { ok("cannot mark a company as removed for another agency"); }
+await as("authenticated", u, `insert into lead_removals (agency_id, company_id) values ($1, $2)`, [ag, c]);
+q = await as("authenticated", u, `delete from leads where id=$1 returning id`, [lead]);
+q.rows.length === 1 ? ok("member deletes own lead") : bad("own delete");
+q = await svc(`select count(*)::int n from lead_events where lead_id=$1`, [lead]);
+q.rows[0].n === 0 ? ok("the history of a deleted lead goes with it") : bad("events left " + q.rows[0].n);
+q = await as("authenticated", u, `select count(*)::int n from lead_removals where agency_id=$1 and company_id=$2`, [ag, c]);
+q.rows[0].n === 1 ? ok("the deleted company is remembered for the agency") : bad("removal not kept");
+q = await as("authenticated", u2, `select count(*)::int n from lead_removals`);
+q.rows[0].n === 0 ? ok("other agency cannot see which leads were deleted") : bad("removals visible");
+q = await as("authenticated", u2, `select status from leads where id=$1`, [lead2]);
+q.rows.length === 1 ? ok("the other agency keeps its own lead for the same company") : bad("other lead gone");
 console.log(fails ? fails + " FAILED" : "ALL PASS");

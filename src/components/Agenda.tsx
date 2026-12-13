@@ -36,7 +36,7 @@ export function Agenda({ tasks, today, showLead = true }: { tasks: Task[]; today
       {tasks.map((t) => {
         const { Icon, tone } = KIND_LOOK[t.kind];
         const when = t.dueOn ? short(t.dueOn) : null;
-        const sub = showLead ? t.companyName : null;
+        const sub = showLead ? (t.companyName ?? "Zonder lead") : null;
         return (
           <li key={t.id} className="sn-ag">
             <span className="sn-ag__t">{when ? <>{when.date}<small>{when.dow}</small></> : <small>Geen datum</small>}</span>

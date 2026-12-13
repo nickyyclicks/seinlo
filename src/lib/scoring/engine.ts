@@ -8,7 +8,7 @@ import { METHOD_VERSION, scoreLead, type FeedbackBySignal, type ScoreCompany, ty
 // the method can be checked later). Used by "Zoek nieuwe bedrijven" (new leads) and by the refresh
 // button on a company page (a new score for an existing lead). Nothing runs on a schedule.
 
-const COMPANY_COLS = "id, name, sectors, size_band, province, municipality, website_domain, do_not_contact, is_active, is_test";
+const COMPANY_COLS = "id, name, sectors, size_band, province, municipality, city, website_domain, do_not_contact, is_active, is_test";
 
 export type Scored = { companyId: string; name: string; scoreId: string; score: number; reason: string; signalIds: string[]; excluded: string | null; buyerType: string | null; need: string | null };
 
@@ -91,8 +91,13 @@ export async function rescoreLeads(db: SupabaseClient, agencyId: string, profile
 // New leads from a search: the best companies with a reason that fits the agency (a fitting signal, or
 // being the kind of business that buys its services), up to the plan's number per search. Companies already a lead for this agency are skipped.
 export async function addLeads(db: SupabaseClient, agencyId: string, scored: Scored[], limit: number, discoveryRunId: string): Promise<Scored[]> {
-  const { data: existing } = await db.from("leads").select("company_id").eq("agency_id", agencyId).in("company_id", scored.map((s) => s.companyId));
-  const known = new Set(((existing ?? []) as { company_id: string }[]).map((l) => l.company_id));
+  const ids = scored.map((s) => s.companyId);
+  const [{ data: existing }, { data: removed }] = await Promise.all([
+    db.from("leads").select("company_id").eq("agency_id", agencyId).in("company_id", ids),
+    db.from("lead_removals").select("company_id").eq("agency_id", agencyId).in("company_id", ids),
+  ]);
+  // Skipped: companies that are already a lead, and companies the agency deleted as a lead.
+  const known = new Set([...((existing ?? []) as { company_id: string }[]), ...((removed ?? []) as { company_id: string }[])].map((l) => l.company_id));
   const picked = scored.filter((s) => !s.excluded && !known.has(s.companyId)).slice(0, limit);
   const today = amsterdamToday();
   for (const s of picked) {

@@ -190,3 +190,12 @@ export function onDayText(iso: string, now = new Date()) {
   const d = dayText(iso, now);
   return d === "Vandaag" || d === "Gisteren" ? d.toLowerCase() : `op ${d}`;
 }
+
+// A heading from a company's site that reads like a service ("Thuisleveringen"), not like a question,
+// an invitation or a sentence ("Interesse? Vraag vrijblijvend een offerte aan").
+export function looksLikeService(heading: string) {
+  const h = heading.trim();
+  if (h.length < 3 || h.length > 60 || /[?!]/.test(h)) return false;
+  if (h.split(/\s+/).length > 7) return false;
+  return !/\b(vraag|vragen|bel|neem|offerte|interesse|interres|ontdek|lees meer|welkom|wie zijn|waarom|klik|bekijk|meer weten|aanmelden|inschrijven)\b/i.test(h);
+}

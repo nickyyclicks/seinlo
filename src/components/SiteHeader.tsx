@@ -21,6 +21,14 @@ export function SiteHeader() {
   useEffect(() => {
     if (menu.current) menu.current.open = false;
   }, [path]);
+  // Escape closes the phone menu.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && menu.current?.open) { menu.current.open = false; menu.current.querySelector("summary")?.focus(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <header className="sn-topbar sn-topbar--v4">

@@ -70,3 +70,22 @@ export async function setLeadSaved(leadIds: string[], save: boolean): Promise<Ac
   for (const p of ["/app", "/app/leads", "/app/planning", ...ids.map((id) => `/app/leads/${id}`)]) revalidatePath(p);
   return { ok: true };
 }
+
+// Deletes leads for good, with their messages, plan and tasks (audits stay, without the link).
+// The company is remembered for this agency, so the weekly search does not suggest it again.
+export async function deleteLeads(leadIds: string[]): Promise<ActionResult> {
+  const ids = [...new Set(leadIds)].filter((id) => Id.safeParse(id).success).slice(0, 500);
+  if (!ids.length) return { ok: false, message: "Kies eerst een lead." };
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const db = await createClient();
+  const { data: rows } = await db.from("leads").select("id, company_id").eq("agency_id", agency.id).in("id", ids);
+  const found = (rows ?? []) as { id: string; company_id: string }[];
+  if (!found.length) return { ok: false, message: "Deze leads bestaan niet (meer)." };
+  const { error: memo } = await db.from("lead_removals").upsert(found.map((r) => ({ agency_id: agency.id, company_id: r.company_id })), { onConflict: "agency_id,company_id", ignoreDuplicates: true });
+  if (memo) return { ok: false, message: "Verwijderen lukte niet. Probeer het zo nog eens." };
+  const { error } = await db.from("leads").delete().eq("agency_id", agency.id).in("id", found.map((r) => r.id));
+  if (error) return { ok: false, message: "Verwijderen lukte niet. Probeer het zo nog eens." };
+  for (const p of ["/app", "/app/leads", "/app/planning", "/app/resultaten", "/app/websitechecks"]) revalidatePath(p);
+  return { ok: true };
+}

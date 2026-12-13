@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { AddTask } from "@/components/tasks/AddTask";
 import { TaskItem } from "@/components/tasks/TaskItem";
-import { KIND_LOOK } from "@/components/Agenda";
+import { Agenda, KIND_LOOK } from "@/components/Agenda";
 import { SignalTile } from "@/components/Pieces";
 import { euros } from "@/lib/dashboard";
 import { STATUS_LABELS, STATUS_PILLS, type LeadListItem, type LeadStatus } from "@/lib/leads-shared";
@@ -94,7 +94,9 @@ function Week({ tasks, leads, today, days }: { tasks: Task[]; leads: LeadListIte
         </section>
       )}
       <section className="sn-bx" aria-label="Deze week">
-        <div className="sn-tblwrap">
+        {/* Phones: the week as a simple list, so nothing needs sideways scrolling. */}
+        {inWeek.length > 0 && <div className="sn-wk-list"><Agenda tasks={[...inWeek].sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""))} today={today} /></div>}
+        <div className="sn-tblwrap sn-wk-grid">
           <div className="sn-wk" aria-label="Acties per lead en per dag">
             <div className="dh sn-wk__corner">Lead en fase</div>
             {days.map((d, i) => (
@@ -113,7 +115,7 @@ function Week({ tasks, leads, today, days }: { tasks: Task[]; leads: LeadListIte
           </div>
         </div>
         {inWeek.length === 0 && <p className="sn-empty-row">Geen acties in deze week. Maak op de pagina van een lead een stappenplan, of zet hieronder zelf een taak in je planning.</p>}
-        <div className="sn-foot"><AddTask leadId={null} defaultDay={days.includes(today) ? today : days[0]} label="Nieuwe actie" leads={leads.filter((l) => !["won", "lost"].includes(l.status)).map((l) => ({ id: l.id, name: l.name }))} /></div>
+        <div className="sn-foot"><AddTask key={days[0]} leadId={null} defaultDay={days.includes(today) ? today : days[0] > today ? days[0] : today} label="Nieuwe actie" leads={leads.filter((l) => !["won", "lost"].includes(l.status)).map((l) => ({ id: l.id, name: l.name }))} /></div>
       </section>
     </>
   );

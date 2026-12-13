@@ -5,6 +5,7 @@ import { getSession, trialDaysLeft } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { planById } from "@/lib/plans";
 import { TabBar, TopBar, type NavAgency } from "./AppNav";
+import { ToastHost } from "@/components/Feedback";
 
 export const metadata = { title: "Seinlo" };
 export const dynamic = "force-dynamic";
@@ -47,6 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </main>
       </div>
       <TabBar />
+      <ToastHost />
     </div>
   );
 }

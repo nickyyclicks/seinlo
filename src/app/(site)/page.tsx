@@ -26,12 +26,12 @@ export default function HomePage() {
   return (
     <>
       <section className="sn-wrap sn-h4">
-        <p className="sn-h4__news"><span>Nieuw</span>Aanbestedingen uit TenderNed</p>
+        <p className="sn-h4__news"><span>Nieuw</span>Aanbestedingen uit TenderNed, in Bureau</p>
         <h1 className="sn-h4__title">Je volgende klant gaf vandaag een signaal.</h1>
-        <p className="sn-h4__sub">Seinlo doorzoekt elke week Nederlandse bedrijven en laat zien wie nu marketinghulp nodig heeft, en waarom.</p>
+        <p className="sn-h4__sub">Eén klik per week: Seinlo zoekt Nederlandse bedrijven die bij je passen en laat zien wie nu marketinghulp nodig heeft, en waarom.</p>
         <div className="sn-h4__actions">
           <Link href="/aanmelden" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg">Probeer 14 dagen gratis</Link>
-          <Link href="/websitecheck" className="sn-pbtn sn-pbtn--line sn-pbtn--lg"><Search aria-hidden="true" />Check één website</Link>
+          <Link href="/websitecheck" className="sn-pbtn sn-pbtn--line sn-pbtn--lg"><Search aria-hidden="true" />Zo werkt de websitecheck</Link>
         </div>
         <p className="sn-h4__small">Geen creditcard nodig. Betaal later met iDEAL of kaart.</p>
       </section>

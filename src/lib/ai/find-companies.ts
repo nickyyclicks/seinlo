@@ -49,6 +49,8 @@ Regels:
 - Denk eerst na wie de diensten van dit bureau koopt. Staan er "Soorten klanten" bij het bureau, zoek dan juist naar die soorten bedrijven. Zo niet, leid ze af uit de diensten en de doelgroep: een fotograaf of videomaker werkt bijvoorbeeld voor trouwlocaties, weddingplanners, makelaars, restaurants en evenementen; een bureau voor restaurantgroei voor restaurants, cafés en lunchrooms. Verdeel je zoekopdrachten over die soorten bedrijven en over plaatsen in het werkgebied.
 - Staat er "alleen deze sectoren" bij het bureau, kies dan alleen bedrijven uit die sectoren.
 - Geef bij elk bedrijf het soort klant (buyer_type) en in één korte zin waarom het de diensten van dit bureau kan gebruiken (need), op basis van wat je echt zag. Weet je het niet, geef null.
+- De need gaat alleen over dit bedrijf en wat op zijn eigen website staat. Noem nooit de vestigingsplaats van het bureau, en begin de zin niet met het soort klant (dus niet "Transportbedrijf met..." als buyer_type al transportbedrijf is).
+- name, website en place horen bij hetzelfde bedrijf. Geef als place de plaats waar dat bedrijf zit volgens zijn eigen website.
 - Zoek niet zomaar bedrijven met een trage of slecht vindbare website als het bureau geen websites of SEO doet.
 - Kies bedrijven met een team: winkels, praktijken, kantoren, restaurants, installatie- en bouwbedrijven en dergelijke. Sla eenmanszaken, zzp'ers en freelancers over.
 - Sla grote landelijke ketens en overheden over, en de webadressen die al bekend zijn.

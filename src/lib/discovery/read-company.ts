@@ -5,6 +5,7 @@
 // Nothing personal is kept: no phone numbers, e-mail addresses or names of people. For contact routes
 // Seinlo only notes that a route exists (and the address of the contact page).
 import { decode } from "@/lib/web/html";
+import { looksLikeService } from "@/lib/leads-shared";
 import { findKvk, textOf } from "@/lib/signals/parse";
 import { SECTORS } from "@/lib/scoring/dictionaries";
 
@@ -277,6 +278,7 @@ function readProfile(texts: { url: string; text: string; html: string }[]): Comp
   for (const t of texts.filter((x) => SERVICES_PATH.test(new URL(x.url).pathname) || x === home)) {
     for (const h of headings(t.html)) {
       const key = h.toLowerCase();
+      if (!looksLikeService(h)) continue;
       if (serviceSeen.has(key) || /(contact|over ons|nieuws|blog|reviews?|volg ons|nieuwsbrief|cookies?|menu|footer|navigatie|veelgestelde|faq)/i.test(h)) continue;
       serviceSeen.add(key);
       services.push({ name: h, url: t.url });

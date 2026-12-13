@@ -22,7 +22,8 @@ const foundOn = (iso: string) =>
 // Vandaag: four real numbers, this week's companies and this week's tasks. Nothing is made up:
 // with no data the numbers are 0 and the boxes explain what happens next.
 export function TodayView({ date, greeting, firstName, justOnboarded, newPassword, leads, pipeline, region, profile, search, perSearch, todo }: Props) {
-  const found = search.lastFound ? `Seinlo vond op ${foundOn(search.lastFound.finishedAt)} ${leads.length} ${leads.length === 1 ? "bedrijf" : "bedrijven"} voor je${region ? ` in ${region}` : ""}.` : "Seinlo zoekt nog geen bedrijven voor je: start hiernaast je eerste zoekronde.";
+  const foundDay = search.lastFound ? (foundOn(search.lastFound.finishedAt) === foundOn(new Date().toISOString()) ? "vandaag" : `op ${foundOn(search.lastFound.finishedAt)}`) : "";
+  const found = search.lastFound ? `Seinlo vond ${foundDay} ${leads.length} ${leads.length === 1 ? "bedrijf" : "bedrijven"} voor je${region ? ` in ${region}` : ""}.` : "Seinlo zoekt nog geen bedrijven voor je: start hiernaast je eerste zoekronde.";
   return (
     <>
       <div className="sn-head">
@@ -38,7 +39,7 @@ export function TodayView({ date, greeting, firstName, justOnboarded, newPasswor
       {justOnboarded && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen. Start hieronder je eerste zoekronde.</p>}
 
       <section className="sn-kpis" aria-label="Je cijfers">
-        <Kpi g="g-blue" Icon={Sparkles} num={String(leads.length)} label="Nieuwe leads deze week" />
+        <Kpi g="g-blue" Icon={Sparkles} num={String(leads.length)} label="Nieuw uit je laatste zoekronde" />
         <Kpi g="g-peach" Icon={Bookmark} num={String(pipeline.saved)} label="Bewaard om te benaderen" />
         <Kpi g="g-rose" Icon={Users} num={String(pipeline.meeting)} label={pipeline.meeting === 1 ? "Lead in gesprek" : "Leads in gesprek"} />
         <Kpi g="g-mint" Icon={Check} num={euros(pipeline.wonCents)} label="Gewonnen via Seinlo" delta={pipeline.won > 0 ? `${pipeline.won} ${pipeline.won === 1 ? "klant" : "klanten"}` : undefined} />
@@ -53,15 +54,15 @@ export function TodayView({ date, greeting, firstName, justOnboarded, newPasswor
           {leads.length > 0 ? (
             <div className="sn-tblwrap">
               <table className="sn-tbl">
-                <thead><tr><th scope="col">Bedrijf</th><th scope="col">Signaal</th><th scope="col" className="hide-s">Waarom nu</th><th scope="col">Match</th><th scope="col"><span className="sn-visually-hidden">Acties</span></th></tr></thead>
+                <thead><tr><th scope="col">Bedrijf</th><th scope="col" className="hide-s">Signaal</th><th scope="col" className="hide-s">Waarom nu</th><th scope="col">Match</th><th scope="col"><span className="sn-visually-hidden">Acties</span></th></tr></thead>
                 <tbody>
                   {leads.slice(0, 6).map((l) => (
                     <tr key={l.id}>
                       <td><Link href={`/app/leads/${l.id}`} className="sn-co"><Company type={l.signals[0]} name={l.name} sub={l.place} /></Link></td>
-                      <td>{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Geen</span>}</td>
+                      <td className="hide-s">{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Nog geen</span>}</td>
                       <td className="cut hide-s" title={l.reason}>{l.reason}</td>
                       <td><Dots score={l.score} /></td>
-                      <td className="act"><span className="sn-hz"><SaveButton leadId={l.id} status={l.status} /><Link href={`/app/leads/${l.id}`} className="sn-pbtn sn-pbtn--line">Bekijk</Link></span></td>
+                      <td className="act"><span className="sn-hz"><SaveButton leadId={l.id} status={l.status} /><Link href={`/app/leads/${l.id}`} className="sn-pbtn sn-pbtn--line hide-s">Bekijk</Link></span></td>
                     </tr>
                   ))}
                 </tbody>

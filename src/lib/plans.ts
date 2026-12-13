@@ -37,7 +37,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 640,
     highlight: false,
     limits: { users: 5, leadsPerSearch: 15, trackedCompanies: 500, auditsPerMonth: null, aiMessagesPerMonth: null, dealPlansPerMonth: null, tenders: true },
-    features: ["Elke week 15 nieuwe bedrijven, 5 gebruikers", "Onbeperkt stappenplannen", "Onbeperkt voorstellen en berichten", "Heel Nederland en aanbestedingen"],
+    features: ["Elke week 15 nieuwe bedrijven, 5 gebruikers", "Stappenplannen zonder limiet", "Voorstellen en berichten zonder limiet", "Heel Nederland en aanbestedingen"],
   },
 ];
 

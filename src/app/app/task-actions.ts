@@ -126,7 +126,7 @@ const toRow = (f: Partial<Fields>) => {
 };
 
 // With afterId the step goes right after that step (the plus between two steps); otherwise at the end.
-export async function addTask(input: { leadId: string | null; title: string; kind: string; dueOn: string | null; note?: string | null; afterId?: string | null }): Promise<ActionResult> {
+export async function addTask(input: { leadId: string | null; title: string; kind: string; dueOn: string | null; note?: string | null; afterId?: string | null; inPlanning?: boolean }): Promise<ActionResult> {
   const parsed = Fields.pick({ title: true, kind: true, dueOn: true, note: true }).safeParse({ ...input, note: input.note ?? null });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   if (input.leadId && !Id.safeParse(input.leadId).success) return { ok: false, message: "Deze lead bestaat niet." };
@@ -148,7 +148,7 @@ export async function addTask(input: { leadId: string | null; title: string; kin
       }
     }
   }
-  const { error } = await db.from("tasks").insert({ agency_id: agency.id, lead_id: input.leadId, position, created_by: user.id, ...toRow(parsed.data) });
+  const { error } = await db.from("tasks").insert({ agency_id: agency.id, lead_id: input.leadId, position, created_by: user.id, in_planning: input.inPlanning ?? true, ...toRow(parsed.data) });
   if (error) return { ok: false, message: "De taak kon niet worden bewaard." };
   refresh(input.leadId);
   return { ok: true, message: "Taak toegevoegd." };

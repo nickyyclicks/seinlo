@@ -8,7 +8,7 @@ import { addTask, deleteTask, moveTask, putInPlanning, setTaskDone, updateTask }
 import { CopyText, KindIcon } from "@/components/tasks/TaskItem";
 import { DoneToast, Spinner } from "@/components/Feedback";
 import { downloadIcs } from "@/lib/tasks/ics";
-import { dayLabel, kindLabel, TASK_KINDS, type Task, type TaskKind } from "@/lib/tasks/shape";
+import { addDays, dayLabel, kindLabel, TASK_KINDS, workday, type Task, type TaskKind } from "@/lib/tasks/shape";
 import type { PlanInfo } from "@/lib/tasks/load";
 
 // The stappenplan as a journey: one card per step with the timing between them, a plus to add a
@@ -23,7 +23,11 @@ function Modal({ open, onClose, label, wide, children }: { open: boolean; onClos
     if (!open && d.open) d.close();
   }, [open]);
   return (
-    <dialog ref={ref} className={`sn-modal${wide ? " sn-modal--wide" : ""}`} aria-label={label} onClose={onClose}
+    <dialog ref={ref} className={`sn-modal${wide ? " sn-modal--wide" : ""}`} aria-label={label}
+      // React passes a close event up to the window around it: only react to this window closing itself,
+      // so closing a step does not also close the journey map.
+      onClose={(e) => { if (e.target === e.currentTarget) onClose(); }}
+      onCancel={(e) => e.stopPropagation()}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       {open && children}
     </dialog>
@@ -34,7 +38,7 @@ type Draft = { title: string; kind: string; dueOn: string; note: string; draftSu
 const toDraft = (t?: Task): Draft => ({ title: t?.title ?? "", kind: t?.kind ?? "email", dueOn: t?.dueOn ?? "", note: t?.note ?? "", draftSubject: t?.draftSubject ?? "", draftBody: t?.draftBody ?? "" });
 const noteLabel = (kind: string) => (kind === "call" ? "Belscript en tips" : kind === "meeting" || kind === "visit" ? "Gespreksleidraad en tips" : "Toelichting en tips");
 
-type Open = { mode: "view" | "edit"; task: Task } | { mode: "new"; afterId: string } | null;
+type Open = { mode: "view" | "edit"; task: Task } | { mode: "new"; afterId: string; day: string; inPlanning: boolean } | null;
 
 function StepDialog({ open, onClose, leadId, today, onChanged }: {
   open: Open; onClose: () => void; leadId: string; today: string; onChanged: (t?: Task) => void;
@@ -49,7 +53,7 @@ function StepDialog({ open, onClose, leadId, today, onChanged }: {
     if (!open) return;
     setMode(open.mode);
     setTask(open.mode === "new" ? null : open.task);
-    setF(toDraft(open.mode === "new" ? undefined : open.task));
+    setF(open.mode === "new" ? { ...toDraft(), dueOn: open.day } : toDraft(open.task));
     setError(null);
   }, [open]);
 
@@ -58,7 +62,7 @@ function StepDialog({ open, onClose, leadId, today, onChanged }: {
     start(async () => {
       const fields = { title: f.title, kind: f.kind, dueOn: f.dueOn || null, note: f.note, draftSubject: f.draftSubject, draftBody: f.draftBody };
       if (mode === "new" && open?.mode === "new") {
-        const r = await addTask({ leadId, title: f.title, kind: f.kind, dueOn: f.dueOn || null, note: f.note || null, afterId: open.afterId });
+        const r = await addTask({ leadId, title: f.title, kind: f.kind, dueOn: f.dueOn || null, note: f.note || null, afterId: open.afterId, inPlanning: open.inPlanning });
         if (!r.ok) return setError(r.message);
         onChanged();
         onClose();
@@ -201,9 +205,15 @@ export function JourneyMap({ open, onClose, leadId, company, tasks, setTasks, pl
     setTasks(next);
     start(async () => { await moveTask(tasks[i].id, by < 0 ? "up" : "down"); router.refresh(); });
   };
+  // A new step gets a date straight away: two working days after the step before it (or after today).
+  const newDay = (afterId: string) => {
+    const before = tasks.find((t) => t.id === afterId)?.dueOn;
+    const from = before && before > today ? before : today;
+    return workday(addDays(from, 2));
+  };
   const plus = (afterId: string, label: string) => (
     <div className="sn-jm__link">
-      <button type="button" className="sn-jm__plus" onClick={() => setStep({ mode: "new", afterId })} aria-label={label} title="Stap toevoegen"><Plus aria-hidden="true" /></button>
+      <button type="button" className="sn-jm__plus" onClick={() => setStep({ mode: "new", afterId, day: newDay(afterId), inPlanning: waiting.length === 0 && tasks.length > 0 })} aria-label={label} title="Stap toevoegen"><Plus aria-hidden="true" /></button>
     </div>
   );
 
