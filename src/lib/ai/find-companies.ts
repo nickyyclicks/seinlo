@@ -71,8 +71,6 @@ Sluit af met alleen een JSON-blok in deze vorm, zonder verdere tekst:
 {"companies":[{"name":"...","website":"...","place":"...","sector":"...","buyer_type":"...","fit_type":"direct","match_reason":"...","need":"...","evidence":"...","evidence_url":"...","match_score":85}]}
 \`\`\``;
 
-// Last resort when web searching gave nothing: the AI names companies it knows. Seinlo checks every one.
-const MEMORY_SYSTEM = SYSTEM.replace("Gebruik de zoektool om echte bedrijven en hun eigen website te vinden.", "Noem bedrijven die je kent en waarvan je zeker weet dat ze bestaan, met hun eigen webadres.");
 
 
 
@@ -97,7 +95,14 @@ export async function findCandidates(input: { profile: AgencyProfile; agencyName
     // Round 3 (only when the web search gave nothing): companies the AI knows, without searching.
     const memory = round === 2;
     const before = outcome.candidates.length;
-    const text = await searchTurns(messages, outcome, memory);
+    let text: string;
+    try {
+      text = await searchTurns(messages, outcome, memory);
+    } catch (e) {
+      // A failing extra round never throws away what the earlier rounds found.
+      if (round > 0) break;
+      throw e;
+    }
     outcome.answer = text.slice(-1500);
     const parsed = parseCandidates(text) ?? (text.trim() ? await fixFormat(text, outcome) : null);
     if (!parsed && round === 0 && !text.trim()) throw new SearchError("Zoeken op het web gaf geen bruikbaar resultaat. Probeer het later opnieuw.");
@@ -147,7 +152,8 @@ async function searchTurns(messages: Anthropic.MessageParam[], outcome: SearchOu
         max_tokens: 12000,
         thinking: { type: "adaptive" },
         output_config: { effort: "low" },
-        system: memory ? MEMORY_SYSTEM : SYSTEM,
+        // The same instructions in every round: changing them halfway makes the API refuse the request (400).
+        system: SYSTEM,
         tools: [{
           type: "web_search_20260318", name: "web_search", max_uses: memory ? 1 : MAX_SEARCHES, blocked_domains: BLOCKED,
           user_location: { type: "approximate", country: "NL", timezone: "Europe/Amsterdam" },
