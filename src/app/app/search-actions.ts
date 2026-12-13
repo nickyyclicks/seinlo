@@ -47,3 +47,16 @@ export async function startSearch(focus?: string): Promise<{ ok: boolean; messag
   revalidatePath("/app");
   return { ok: true };
 }
+
+// "Stop zoeken": ends a search that hangs (for example when the server restarted during a search).
+// The search is marked as stopped, so the Vandaag screen stops waiting and a new search can start.
+export async function stopSearch(): Promise<{ ok: boolean; message?: string }> {
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const { error } = await createAdminClient().from("discovery_runs")
+    .update({ status: "failed", finished_at: new Date().toISOString(), error: "Je hebt de zoekronde gestopt. Je kunt het opnieuw proberen." })
+    .eq("agency_id", agency.id).eq("status", "running");
+  if (error) return { ok: false, message: "Stoppen lukte niet. Probeer het zo nog eens." };
+  revalidatePath("/app");
+  return { ok: true };
+}

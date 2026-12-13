@@ -5,7 +5,7 @@ import { DoneToast, Spinner } from "@/components/Feedback";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Search } from "lucide-react";
 import type { SearchState } from "@/lib/discovery/status";
-import { resetSearchForTest, startSearch } from "./search-actions";
+import { resetSearchForTest, stopSearch, startSearch } from "./search-actions";
 
 const day = (iso: string) =>
   new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date(iso));
@@ -59,6 +59,15 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
     });
   };
 
+  const stop = () => {
+    start(async () => {
+      const res = await stopSearch();
+      if (!res.ok) { setError(res.message ?? "Stoppen lukte niet."); return; }
+      setStarted(false);
+      router.refresh();
+    });
+  };
+
   const reset = () => {
     setError("");
     start(async () => {
@@ -70,10 +79,17 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
 
   if (busy) {
     return (
-      <p className="sn-today__search-note sn-busy" role="status">
-        <Spinner />
-        <span>Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt meestal één tot vijf minuten; je mag deze pagina sluiten.</span>
-      </p>
+      <div className="sn-stack sn-stack--s">
+        <p className="sn-today__search-note sn-busy" role="status">
+          <Spinner />
+          <span>Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt meestal één tot vijf minuten; je mag deze pagina sluiten.</span>
+        </p>
+        <div>
+          <button type="button" className="sn-btn sn-btn--secondary sn-btn--small" onClick={stop} disabled={pending}>
+            {pending ? <><Spinner />Bezig met stoppen</> : "Stop zoeken"}
+          </button>
+        </div>
+      </div>
     );
   }
 
