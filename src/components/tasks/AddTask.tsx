@@ -16,7 +16,7 @@ export function AddTask({ leadId, defaultDay, label = "Stap toevoegen" }: { lead
   if (!open) {
     return (
       <div>
-        <button type="button" className="sn-btn sn-btn--secondary sn-btn--small" onClick={() => setOpen(true)}>
+        <button type="button" className="sn-pbtn sn-pbtn--line" onClick={() => setOpen(true)}>
           <Plus aria-hidden="true" />{label}
         </button>
       </div>

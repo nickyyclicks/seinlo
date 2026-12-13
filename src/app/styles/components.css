@@ -1522,3 +1522,13 @@ a.sn-ev { text-decoration: none; }
   .sn-legal.sn-bx { padding: 24px 20px; }
   .sn-site4 .sn-site-section--sun { margin: 0 12px; }
 }
+.sn-glow .sn-today__search { margin: 0; font: 400 15.5px/24px var(--font-sans); color: var(--ink); }
+.sn-glow .sn-today__search .sn-q { background: rgba(255,255,255,.75); padding: 1px 6px; border-radius: 6px; font-weight: 600; box-shadow: none; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.sn-glow .sn-today__search-focus, .sn-glow .sn-today__search-focus .sn-input { width: 100%; }
+.sn-glow .sn-today__search-focus .sn-input { background: var(--surface); }
+.sn-duo--even { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+.sn-settings { align-items: start; }
+@media (min-width: 1101px) { .sn-setmenu { position: sticky; top: 20px; } }
+.sn-ob-sentence__text { font-size: 18px; line-height: 28px; }
+.sn-ob-sentence .sn-q { background: rgba(255,255,255,.75); box-shadow: none; }
+@media (max-width: 760px) { .sn-pipe__bars { flex-wrap: wrap; overflow: visible; } .sn-pipe__stage { flex: 1 1 40% !important; } }
