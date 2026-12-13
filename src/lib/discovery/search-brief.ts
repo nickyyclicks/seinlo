@@ -3,7 +3,7 @@
 import { COMPANY_SIZES, type AgencyProfile } from "@/lib/agency-profile";
 import { SECTORS } from "@/lib/scoring/dictionaries";
 
-export const MAX_SEARCHES = 8;
+export const MAX_SEARCHES = 12;
 
 // The part for one agency (written with the owner, 13 December 2026): the profile fields with how to read them.
 export function searchBrief(profile: AgencyProfile, agencyName: string, want: number, exclude: string[], focus: string | null): string {
@@ -50,7 +50,7 @@ export function searchBrief(profile: AgencyProfile, agencyName: string, want: nu
     exclude.length ? exclude.join(", ") : "geen",
     "",
     "11. Opdracht",
-    `Zoek hooguit ${want} nieuwe potentiële klanten, met hooguit ${MAX_SEARCHES} zoekopdrachten. Zet de best passende bovenaan en geef er minder als er niet genoeg goede zijn. Zoek naar directe matches én naar goed onderbouwde gerelateerde en verkennende matches.`,
+    `Geef zo veel mogelijk nieuwe potentiële klanten, het liefst ${want}, met hooguit ${MAX_SEARCHES} zoekopdrachten. Seinlo controleert daarna zelf elk bedrijf, dus een lange lijst met echte bedrijfswebsites is beter dan een korte. Zet de best passende bovenaan. Twijfel je of een echt bedrijf goed past, neem het dan op als exploratory met een lagere match_score in plaats van het weg te laten. Zoek naar directe, gerelateerde en verkennende matches. Een lege lijst is bijna nooit het goede antwoord.`,
   ].filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n");
 }
 
@@ -64,4 +64,49 @@ export function ownPage(raw: string | null | undefined, domain: string): string 
     if (!/^https?:$/.test(u.protocol) || (host !== domain && !host.endsWith(`.${domain}`))) return null;
     return u.toString().slice(0, 500);
   } catch { return null; }
+}
+
+// One company as the AI gave it, before Seinlo's checks.
+export type FoundRaw = {
+  name: string; website: string; place: string | null; sector: string | null; buyer_type: string | null;
+  fit_type: "direct" | "related" | "exploratory" | null; match_reason: string | null; need: string | null;
+  evidence: string | null; evidence_url: string | null; match_score: number | null;
+};
+
+// Reads the AI's list one company at a time and forgives small slips ("Direct", a score as text, a missing
+// field), so one odd company never throws away the whole list. Test 13 December 2026: two searches did
+// 8 web searches each and kept 0 companies.
+export function parseCandidates(text: string): { companies: FoundRaw[] } | null {
+  const blocks = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
+  const brace = text.match(/\{[\s\S]*"companies"[\s\S]*\}/)?.[0];
+  for (const raw of [...blocks.reverse(), brace].filter(Boolean) as string[]) {
+    try {
+      const json = JSON.parse(raw) as unknown;
+      const list = Array.isArray(json) ? json : (json as { companies?: unknown })?.companies;
+      if (!Array.isArray(list)) continue;
+      const companies = list.map(looseCandidate).filter((c): c is FoundRaw => c !== null);
+      if (companies.length || list.length === 0) return { companies };
+    } catch { /* try the next one */ }
+  }
+  return null;
+}
+
+const FIT_WORDS: Record<string, "direct" | "related" | "exploratory"> = {
+  direct: "direct", directe: "direct", related: "related", gerelateerd: "related", gerelateerde: "related",
+  exploratory: "exploratory", verkennend: "exploratory", verkennende: "exploratory",
+};
+function looseCandidate(x: unknown): FoundRaw | null {
+  if (!x || typeof x !== "object") return null;
+  const o = x as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);
+  const name = str(o.name);
+  const website = str(o.website) ?? str(o.url) ?? str(o.domain);
+  if (!name || !website) return null;
+  const score = Number(o.match_score);
+  return {
+    name, website, place: str(o.place), sector: str(o.sector), buyer_type: str(o.buyer_type),
+    fit_type: FIT_WORDS[String(o.fit_type ?? "").toLowerCase().trim()] ?? null,
+    match_reason: str(o.match_reason), need: str(o.need), evidence: str(o.evidence), evidence_url: str(o.evidence_url),
+    match_score: o.match_score !== null && o.match_score !== undefined && Number.isFinite(score) ? score : null,
+  };
 }

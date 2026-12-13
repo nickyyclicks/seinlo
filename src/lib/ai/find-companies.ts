@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { AgencyProfile } from "@/lib/agency-profile";
 import { companyDomain } from "@/lib/data/facts";
 import { claude } from "./claude";
-import { MAX_SEARCHES, ownPage, searchBrief } from "@/lib/discovery/search-brief";
+import { MAX_SEARCHES, ownPage, parseCandidates, searchBrief } from "@/lib/discovery/search-brief";
 import { SECTORS } from "@/lib/scoring/dictionaries";
 
 // Step 1 of "Zoek nieuwe bedrijven": Claude Haiku searches the web for company websites that fit the
@@ -86,7 +86,7 @@ Doelgroep, welke dienst van het bureau past, bedrijfsgrootte, werkgebied, een lo
 - De need gaat alleen over dit bedrijf. Noem nooit de vestigingsplaats van het bureau, en begin de zin niet met het soort klant (dus niet "Transportbedrijf met..." als buyer_type al transportbedrijf is).
 
 7. Selectie en volgorde
-Zet de best passende bedrijven bovenaan: sterke aansluiting op de diensten, passende bedrijfsgrootte, duidelijke aanwijzingen en een goed onderbouwde reden. Neem nooit een bedrijf op alleen om het aantal te halen. Geef hooguit het gevraagde aantal; zijn er minder goede bedrijven, geef er dan minder.
+Zet de best passende bedrijven bovenaan: sterke aansluiting op de diensten, passende bedrijfsgrootte, duidelijke aanwijzingen en een goed onderbouwde reden. Neem geen bedrijven op die niet bij de diensten passen, maar wees ook niet te streng: Seinlo controleert elk bedrijf daarna zelf op zijn website en adres. Een echt bedrijf dat waarschijnlijk past, neem je op; bij twijfel als exploratory met een lagere match_score. Geef hooguit het gevraagde aantal.
 
 8. Uitsluitingen
 - Geen bedrijvengidsen, marktplaatsen, vacaturesites, sociale media of nieuwssites als bedrijfswebsite.
@@ -103,17 +103,6 @@ Sluit af met alleen een JSON-blok in deze vorm, zonder verdere tekst:
 \`\`\``;
 
 
-function parseCandidates(text: string): z.infer<typeof Output> | null {
-  const blocks = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/g)].map((m) => m[1]);
-  const brace = text.match(/\{[\s\S]*"companies"[\s\S]*\}/)?.[0];
-  for (const raw of [...blocks.reverse(), brace].filter(Boolean) as string[]) {
-    try {
-      const r = Output.safeParse(JSON.parse(raw));
-      if (r.success) return r.data;
-    } catch { /* try the next one */ }
-  }
-  return null;
-}
 
 function apiError(e: unknown): never {
   if (e instanceof Anthropic.AuthenticationError) throw new SearchError("Het zoeken is niet goed ingesteld (sleutel ontbreekt of klopt niet).");

@@ -5,7 +5,7 @@ const { ownPlaceOnly } = require("../.build/lib/scoring/score.js");
 const { checkCompany } = require("../.build/lib/discovery/check.js");
 const { findAddress } = require("../.build/lib/data/pdok.js");
 const { findKvk } = require("../.build/lib/signals/parse.js");
-const { ownPage, searchBrief } = require("../.build/lib/discovery/search-brief.js");
+const { ownPage, searchBrief, parseCandidates } = require("../.build/lib/discovery/search-brief.js");
 const { scoreLead } = require("../.build/lib/scoring/score.js");
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", m); };
 
@@ -114,5 +114,8 @@ ok(!!noAcq.noAcquisition, "'acquisitie niet op prijs gesteld' is respected");
   const direct = scoreLead({ ...base, match: { buyerType: "Productiebedrijf", need: null, fitType: "direct" } });
   const explore = scoreLead({ ...base, match: { buyerType: "Verhuurbedrijf", need: null, fitType: "exploratory" } });
   ok(!direct.excluded && !explore.excluded && direct.score > explore.score, `score: a direct match counts more than an exploratory one (${direct.score} > ${explore.score})`);
+  const loose = parseCandidates('Hier is de lijst:\n```json\n{"companies":[{"name":"A BV","website":"a.nl","fit_type":"Direct","match_score":"80"},{"name":"Geen site"},{"name":"B","url":"b.nl","fit_type":"verkennend"}]}\n```');
+  ok(loose && loose.companies.length === 2 && loose.companies[0].fit_type === "direct" && loose.companies[0].match_score === 80 && loose.companies[1].website === "b.nl" && loose.companies[1].fit_type === "exploratory", "list: small slips are forgiven and one bad company does not drop the rest");
+  ok(parseCandidates("geen json") === null, "list: no JSON gives nothing");
   process.exit(fails ? 1 : 0);
 })();

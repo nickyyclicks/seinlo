@@ -34,7 +34,7 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
     seenProblem.current = pid;
   }, [state.lastFound, state.lastProblem]);
   const doneText = done ? (done.leads === 1 ? "Klaar: 1 nieuw bedrijf gevonden" : `Klaar: ${done.leads} nieuwe bedrijven gevonden`) : "";
-  const fewer = done && state.lastFound && done.leads < perSearch ? fewerText(state.lastFound, perSearch) : "";
+  const fewer = done && state.lastFound && done.leads < perSearch ? fewerText(state.lastFound) : "";
 
   useEffect(() => {
     if (!state.running && !started) return;
@@ -131,9 +131,9 @@ const REJECT_TEXT: Record<string, string> = {
   "website niet bereikbaar": "website niet bereikbaar",
   "website vraagt geen bots": "website weert automatische bezoekers",
 };
-function fewerText(found: NonNullable<SearchState["lastFound"]>, asked: number) {
+function fewerText(found: NonNullable<SearchState["lastFound"]>) {
   const top = Object.entries(found.rejected).filter(([k]) => REJECT_TEXT[k]).sort((a, b) => b[1] - a[1]).slice(0, 3)
     .map(([k, n]) => `${REJECT_TEXT[k]} (${n})`);
-  const base = `Je vroeg om ${asked}. Seinlo neemt alleen bedrijven op die door de controle komen`;
+  const base = "Seinlo neemt alleen bedrijven op die door de controle komen";
   return top.length ? `${base}; van de ${found.checked} bekeken bedrijven vielen er af om: ${top.join(", ")}.` : `${base}, en er kwamen er deze keer niet meer door.`;
 }
