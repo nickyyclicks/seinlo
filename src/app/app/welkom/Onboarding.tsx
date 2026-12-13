@@ -179,8 +179,8 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           <section className="sn-ob-part" aria-labelledby="h-ideal">
             <h2 id="h-ideal" className="sn-bx__title">Wie je wilt bereiken</h2>
             {r && <p className="sn-body-s sn-muted">Voorstel van Seinlo. {r.ideal_customers.reasoning}</p>}
-            <TagList label="Soorten bedrijven die je diensten kopen" values={profile.buyer_types} onChange={(v) => set("buyer_types", v)} placeholder="Bijvoorbeeld: trouwlocaties" max={15} />
-            <p className="sn-body-s sn-muted">Seinlo zoekt elke week naar deze soorten bedrijven. Een fotograaf denkt bijvoorbeeld aan trouwlocaties, weddingplanners en makelaars.</p>
+            <TagList label="Soorten bedrijven die je het liefst bereikt" values={profile.buyer_types} onChange={(v) => set("buyer_types", v)} placeholder="Bijvoorbeeld: trouwlocaties" max={15} />
+            <p className="sn-body-s sn-muted">Seinlo zoekt eerst naar deze soorten bedrijven. Daarnaast kijkt het naar bedrijven die je niet noemt maar die goed bij je diensten passen, en legt het steeds uit waarom. Een fotograaf denkt bijvoorbeeld aan trouwlocaties, weddingplanners en makelaars.</p>
             <TagList label="Sectoren" values={profile.ideal_sectors} onChange={(v) => set("ideal_sectors", v)} placeholder="Bijvoorbeeld: horeca" max={20} />
             {profile.ideal_sectors.length > 0 && (
               <div className="sn-chips">
@@ -188,6 +188,11 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
                   Alleen bedrijven uit deze sectoren
                 </button>
               </div>
+            )}
+            {profile.ideal_sectors.length > 0 && (
+              <p className="sn-body-s sn-muted">
+                {profile.sectors_only ? "Seinlo zoekt alleen in deze sectoren." : "Dit zijn je voorkeuren. Seinlo kijkt ook naar sectoren die eraan grenzen als je diensten daar goed passen."}
+              </p>
             )}
             <div className="sn-field">
               <span className="sn-field__label" id="sizes-label">Bedrijfsgrootte</span>
@@ -200,6 +205,8 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
                 ))}
               </div>
             </div>
+            <Area id="problems_solved" label="Welke problemen los je voor klanten op?" value={profile.problems_solved} onChange={(v) => set("problems_solved", v)} max={2000}
+              hint="Bijvoorbeeld: veel handwerk, losse systemen die niet samenwerken, of een website die geen aanvragen oplevert. Seinlo zoekt bedrijven met die problemen." />
             <Area id="ideal_clients" label="In je eigen woorden" value={profile.ideal_clients} onChange={(v) => set("ideal_clients", v)} max={2000}
               hint="Met welke klanten werk je het liefst, en waarom?" />
           </section>

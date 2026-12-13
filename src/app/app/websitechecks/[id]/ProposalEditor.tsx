@@ -1,15 +1,15 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Check, ChevronLeft, ExternalLink, ImageUp, Plus, RotateCcw, Trash2 } from "lucide-react";
-import { DoneToast, Spinner } from "@/components/Feedback";
+import { DoneToast, Spinner, toast } from "@/components/Feedback";
 import { saveProposalEdit, saveProposalImage, type ProposalEdit } from "../edit-actions";
 
 type Finding = ProposalEdit["findings"][number];
 type Offer = ProposalEdit["offer"][number];
-type Props = { id: string; link: string; subject: string; screenshot: string | null; images: Record<string, string>; initial: ProposalEdit };
+type Props = { id: string; link: string; subject: string; screenshot: string | null; images: Record<string, string>; initial: ProposalEdit; noContact?: boolean };
 
 const newKey = () => Math.random().toString(36).slice(2, 12).padEnd(8, "0");
 
@@ -61,7 +61,7 @@ function move<T>(list: T[], i: number, by: number) {
   return next;
 }
 
-export function ProposalEditor({ id, link, subject, screenshot, images: startImages, initial }: Props) {
+export function ProposalEditor({ id, link, subject, screenshot, images: startImages, initial, noContact = false }: Props) {
   const router = useRouter();
   const [form, setForm] = useState<ProposalEdit>(initial);
   const [images, setImages] = useState(startImages);
@@ -70,7 +70,7 @@ export function ProposalEditor({ id, link, subject, screenshot, images: startIma
   const [dirty, setDirty] = useState(false);
   const [savedAt, setSavedAt] = useState(0);
   const [imageAt, setImageAt] = useState(0);
-  const [saving, startSave] = useTransition();
+  const [saving, setSaving] = useState(false);
 
   const set = (patch: Partial<ProposalEdit>) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); };
   const setFinding = (i: number, patch: Partial<Finding>) => set({ findings: form.findings.map((f, n) => (n === i ? { ...f, ...patch } : f)) });
@@ -104,13 +104,18 @@ export function ProposalEditor({ id, link, subject, screenshot, images: startIma
 
   const save = () => {
     setError(null);
-    startSave(async () => {
-      const res = await saveProposalEdit(id, form);
-      if (!res.ok) return setError(res.message);
-      setDirty(false);
-      setSavedAt(Date.now());
-      router.refresh();
-    });
+    // Not a transition: the button would stay on "Bezig met opslaan" until the page has refreshed.
+    setSaving(true);
+    saveProposalEdit(id, form)
+      .then((res) => {
+        if (!res.ok) return setError(res.message);
+        setDirty(false);
+        setSavedAt(Date.now());
+        toast("Je wijzigingen zijn opgeslagen. Ze staan nu ook op de pagina voor de klant.");
+        router.refresh();
+      })
+      .catch(() => setError("Opslaan lukte niet. Probeer het opnieuw."))
+      .finally(() => setSaving(false));
   };
 
   const saveButton = (
@@ -137,6 +142,12 @@ export function ProposalEditor({ id, link, subject, screenshot, images: startIma
           {saveButton}
         </div>
       </div>
+      {noContact && (
+        <p className="sn-notice sn-notice--warn" role="status">
+          Er staat nog geen e-mailadres of telefoonnummer bij Huisstijl. De klant ziet nu alleen een knop naar je website.{" "}
+          <Link href="/app/profiel#huisstijl">Vul ze in bij Profiel</Link>.
+        </p>
+      )}
 
       {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
 
@@ -239,8 +250,7 @@ export function ProposalEditor({ id, link, subject, screenshot, images: startIma
       </section>
 
       <div className="sn-formfoot">{saveButton}{status}</div>
-      <DoneToast stamp={savedAt} text="Je wijzigingen zijn opgeslagen" />
-      <DoneToast stamp={imageAt} text="Afbeelding opgeslagen" />
+      <DoneToast stamp={imageAt} text={dirty ? "Afbeelding opgeslagen. Je andere wijzigingen bewaar je met Wijzigingen opslaan." : "Afbeelding opgeslagen"} />
     </div>
   );
 }

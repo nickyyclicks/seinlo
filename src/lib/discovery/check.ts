@@ -2,7 +2,8 @@
 // area, from what its own website says. Rules only, no AI. Pure code: PDOK is passed in, so it can be
 // tested without the internet.
 //
-// A company passes when its website shows a KVK number and an address that PDOK knows, the address is
+// A company passes when its website shows an address that PDOK knows (a KVK number is kept when the site
+// shows one, but no longer required: most small company sites leave it out, test report 13 December 2026), the address is
 // in the agency's provinces, it does not clearly look like a one-person business (eenmanszaak, the
 // lenient rule chosen on 12 December 2026) and it does not say it wants no sales approaches.
 import type { Address } from "@/lib/data/pdok";
@@ -10,7 +11,6 @@ import type { CompanyFacts } from "@/lib/data/facts";
 import type { CompanyReading } from "./read-company";
 
 export type CheckRejection =
-  | "geen KVK-nummer op de website"
   | "geen adres op de website"
   | "adres niet gevonden bij PDOK"
   | "buiten het werkgebied"
@@ -21,7 +21,7 @@ export type CheckRejection =
   | "geen naam gevonden";
 
 export type CheckResult =
-  | { ok: true; facts: CompanyFacts; address: Address; evidence: { kvkUrl: string; addressUrl: string; legalFormUrl: string | null } }
+  | { ok: true; facts: CompanyFacts; address: Address; evidence: { kvkUrl: string | null; addressUrl: string; legalFormUrl: string | null } }
   | { ok: false; reason: CheckRejection };
 
 export type Area = { provinces: string[]; wholeCountry: boolean };
@@ -29,7 +29,6 @@ type FindAddress = (postcode: string, houseNumber: string) => Promise<Address | 
 
 export async function checkCompany(domain: string, reading: CompanyReading, area: Area, findAddress: FindAddress): Promise<CheckResult> {
   if (reading.noAcquisition) return { ok: false, reason: "wil geen acquisitie" };
-  if (!reading.kvk) return { ok: false, reason: "geen KVK-nummer op de website" };
   if (!reading.addresses.length) return { ok: false, reason: "geen adres op de website" };
   if (reading.oneMan) return { ok: false, reason: "lijkt een eenmanszaak" };
   if (!reading.name) return { ok: false, reason: "geen naam gevonden" };
@@ -48,7 +47,7 @@ export async function checkCompany(domain: string, reading: CompanyReading, area
   const { address } = found;
   const facts: CompanyFacts = {
     name: reading.name,
-    identifiers: [{ kind: "kvk", value: reading.kvk.number }, { kind: "domain", value: domain }],
+    identifiers: [...(reading.kvk ? [{ kind: "kvk" as const, value: reading.kvk.number }] : []), { kind: "domain", value: domain }],
     website_domain: domain,
     websites: [domain],
     street: address.street,
@@ -62,5 +61,5 @@ export async function checkCompany(domain: string, reading: CompanyReading, area
     ...(reading.legalForm ? { legal_form: reading.legalForm.form } : {}),
     ...(reading.profile.sectors.length ? { sectors: reading.profile.sectors } : {}),
   };
-  return { ok: true, facts, address, evidence: { kvkUrl: reading.kvk.url, addressUrl: found.url, legalFormUrl: reading.legalForm?.url ?? null } };
+  return { ok: true, facts, address, evidence: { kvkUrl: reading.kvk?.url ?? null, addressUrl: found.url, legalFormUrl: reading.legalForm?.url ?? null } };
 }

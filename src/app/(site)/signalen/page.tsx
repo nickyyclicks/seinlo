@@ -28,7 +28,7 @@ export default function SignalsPage() {
       <div className="sn-wrap">
         <header className="sn-pagehead">
           <p className="sn-kicker">Signalen</p>
-          <h1 className="sn-display-xl">Vijf signalen dat een bedrijf je nodig heeft.</h1>
+          <h1 className="sn-display-xl">Vijf signalen die laten zien dat een bedrijf je nodig heeft.</h1>
           <p className="sn-pagehead__lead">
             Elk signaal heeft een eigen vorm en kleur, zodat je in één oogopslag ziet waarom een bedrijf op je lijst staat.
             En elk signaal toont waar het vandaan komt. Maak je video of social media, dan kijkt Seinlo daarnaast of een bedrijf
@@ -64,11 +64,11 @@ export default function SignalsPage() {
               <h2 className="sn-display-l">Het onthoudt. Een losse AI-vraag niet.</h2>
               <p className="sn-lead-text sn-muted">
                 Elke week bewaart Seinlo een foto van de website en openbare gegevens van elk bedrijf dat je volgt. Verandert
-                er iets belangrijks, dan krijg je een seintje. Op de tijdlijn zie je de hele geschiedenis van een bedrijf.
+                er iets belangrijks, dan zie je dat als nieuw signaal bij de lead. Op de tijdlijn zie je de hele geschiedenis van een bedrijf.
               </p>
             </div>
             <div className="sn-stack">
-              <p className="sn-title">Je krijgt een seintje als:</p>
+              <p className="sn-title">Je ziet het bij de lead als:</p>
               <ul className="sn-checks">
                 {CHANGES.map((c) => (
                   <li key={c}><span className="sn-dot" style={{ marginTop: 6 }} aria-hidden="true" />{c}</li>

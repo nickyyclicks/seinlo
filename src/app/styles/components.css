@@ -1363,7 +1363,7 @@ a.sn-ev { text-decoration: none; }
 .sn-stage__head b { display: block; font: 500 22px var(--font-display); }
 .sn-stage__head small { color: var(--muted); font-size: 13px; }
 .sn-stage__hot td { background: var(--paper); }
-.sn-stage__card { position: absolute; right: 40px; bottom: -28px; width: 320px; display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--surface); border-radius: 18px; box-shadow: 0 24px 60px rgba(26,26,26,.14); }
+.sn-stage__card { position: absolute; right: 40px; bottom: 24px; width: 320px; display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--surface); border-radius: 18px; box-shadow: 0 24px 60px rgba(26,26,26,.14); }
 .sn-stage__name { font: 500 20px var(--font-display); margin-top: 6px; }
 .sn-stage__card small { color: var(--muted); font-size: 13px; }
 .sn-stage__card p { margin: 4px 0 8px; font-size: 14.5px; line-height: 21px; }
@@ -1573,7 +1573,8 @@ a.sn-ev { text-decoration: none; }
 .sn-jm__plus:hover { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .sn-jm__plus svg { width: 15px; height: 15px; }
 .sn-jm__when { align-self: center; margin-bottom: 8px; padding: 3px 12px; border-radius: 99px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 13px; font-weight: 500; }
-@media (max-width: 600px) { .sn-jm__tools .sn-save:not(:last-child) { display: none; } }
+/* Phones: the move and edit buttons go on their own row under the step, so they stay usable. */
+@media (max-width: 600px) { .sn-jm__item .sn-jm__node { flex-wrap: wrap; } .sn-jm__item .sn-jm__tools { width: 100%; justify-content: flex-end; } }
 /* Stappenplan card in the side column */
 .sn-dealbox { display: flex; flex-direction: column; gap: 12px; }
 .sn-dealbox__open { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 16px; border: 0; background: var(--ink); color: var(--surface); font: 600 15px/20px var(--font-sans); text-align: left; cursor: pointer; }
@@ -1606,6 +1607,9 @@ a.sn-ev { text-decoration: none; }
   .sn-modal__head { flex-wrap: wrap; padding: 16px; gap: 10px; }
   .sn-modal__head .sn-hz { flex-wrap: wrap; }
   .sn-modal__head .sn-save { width: 44px; height: 44px; }
+  /* Stappenplan header: the buttons share one row, with the close button at the right end of it. */
+  .sn-modal__head > .sn-hz:last-child { width: 100%; flex-wrap: nowrap; }
+  .sn-modal__head > .sn-hz:last-child > .sn-save:last-child { margin-left: auto; }
   .sn-modal > .sn-stack, .sn-modal > form { padding: 16px; }
   .sn-jm { padding: 20px 12px 36px; }
   .sn-jm__node { padding: 12px; gap: 10px; }
@@ -1613,3 +1617,17 @@ a.sn-ev { text-decoration: none; }
   .sn-leadtabs .sn-segs button { padding: 0 12px; }
   .sn-toast { bottom: 96px; max-width: calc(100vw - 32px); }
 }
+
+/* Laptops (test report 13 December 2026): on screens up to 1180px wide the lead tables leave out the
+   Signaal column, so "Waarom" and the Bekijk button fit without sideways scrolling. The signal still
+   shows on the lead page. */
+@media (max-width: 1180px) { .sn-tbl .hide-m { display: none; } }
+/* Long single words in big headings (Verwerkersovereenkomst) break instead of running off a phone screen. */
+.sn-display-xl, .sn-display-l, .sn-h1 { overflow-wrap: anywhere; hyphens: auto; }
+/* How a lead matches the agency, under "Waarom": a small label, the reason and what it is based on. */
+.sn-matchinfo { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 12px; }
+.sn-matchinfo p { margin: 0; }
+.sn-matchtag { display: inline-flex; padding: 3px 10px; border-radius: 99px; font-size: 13px; font-weight: 500; }
+.sn-matchtag--direct { background: var(--mint-soft); color: var(--mint-ink); }
+.sn-matchtag--related { background: var(--sky-soft); color: var(--sky-ink); }
+.sn-matchtag--exploratory { background: var(--sun-soft); color: var(--sun-ink); }

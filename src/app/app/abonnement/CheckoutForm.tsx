@@ -76,7 +76,7 @@ export function CheckoutForm({ chosen, billing }: { chosen: PlanId; billing: Bil
           {VAT_SENTENCE && <p className="sn-body-s sn-muted">{VAT_SENTENCE}</p>}
           {state.error && <p className="sn-notice sn-notice--error" role="alert">{state.error}</p>}
           <button className="sn-pbtn sn-pbtn--ink sn-pbtn--lg sn-pbtn--block" disabled={pending}>{pending ? "Betaling klaarzetten…" : "Ga naar betalen"}</button>
-          <p className="sn-body-s sn-muted">Daarna elke {interval === "year" ? "jaar" : "maand"} automatisch hetzelfde bedrag{PRICE_NOTE && `, ${PRICE_NOTE}`}. Opzeggen kan altijd. Je betaalt veilig via Mollie, met iDEAL, creditcard of een andere methode.</p>
+          <p className="sn-body-s sn-muted">Daarna {interval === "year" ? "elk jaar" : "elke maand"} automatisch hetzelfde bedrag{PRICE_NOTE && `, ${PRICE_NOTE}`}. Opzeggen kan altijd. Je betaalt veilig via Mollie, met iDEAL, creditcard of een andere methode.</p>
         </section>
       </aside>
     </form>

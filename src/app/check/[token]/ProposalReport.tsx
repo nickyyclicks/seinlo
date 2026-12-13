@@ -138,7 +138,7 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
           <h2 id="ac-method" className="sn-ac-method__title">Hoe dit voorstel is gemaakt</h2>
           <p>
             {we} heeft de openbare website van {host} bekeken op {longDate(result.madeAt)} en wat daar te zien is gekoppeld aan de eigen diensten.
-            Wat iets voor {u ? "u" : "jullie"} kan betekenen, is een inschatting, geen vaststelling. Seinlo hielp bij het lezen van de pagina&apos;s en het opstellen van de tekst.
+            Wat iets voor {u ? "u" : "jullie"} kan betekenen, is een inschatting, geen vaststelling. De tekst is met hulp van software opgesteld en door {we} nagelezen.
           </p>
         </section>
       </main>

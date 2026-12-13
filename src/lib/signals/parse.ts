@@ -125,7 +125,7 @@ export function readMedia(html: string, base: URL): { videoEmbeds: number; video
 
 // A KVK number written on a page: "KvK 12345678", "KVK-nummer: 1234 5678", "Kamer van Koophandel nr. 12345678".
 export function findKvk(text: string): string | null {
-  const m = text.match(/\b(?:k\.?v\.?k\.?|kamer van koophandel)(?:[\s-]*(?:-?nummer|nr\.?|no\.?|number|inschrijving))?\s*[:.#]?\s*([0-9]{4}\s?[0-9]{4})(?![0-9])/i);
+  const m = text.match(/\b(?:kamer van koophandel|handelsregister|chamber of commerce|k\.?v\.?k\.?)[^0-9]{0,40}?(?:onder|nummer|nr\.?|no\.?|number)\s*[:.#]?\s*([0-9]{4}\s?[0-9]{4})(?![0-9])/i) ?? text.match(/\b(?:k\.?v\.?k\.?|kamer van koophandel)(?:[\s-]*(?:-?nummer|nr\.?|no\.?|number|inschrijving))?\s*[:.#]?\s*([0-9]{4}\s?[0-9]{4})(?![0-9])/i);
   return m ? m[1].replace(/\s/g, "") : null;
 }
 

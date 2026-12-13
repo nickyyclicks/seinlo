@@ -10,7 +10,7 @@ import { METHOD_VERSION, scoreLead, type FeedbackBySignal, type ScoreCompany, ty
 
 const COMPANY_COLS = "id, name, sectors, size_band, province, municipality, city, website_domain, do_not_contact, is_active, is_test";
 
-export type Scored = { companyId: string; name: string; scoreId: string; score: number; reason: string; signalIds: string[]; excluded: string | null; buyerType: string | null; need: string | null };
+export type Scored = { companyId: string; name: string; scoreId: string; score: number; reason: string; signalIds: string[]; excluded: string | null; buyerType: string | null; need: string | null; match?: BuyerMatch | null };
 
 // Open signals per company.
 async function loadSignals(db: SupabaseClient, companyIds: string[]): Promise<Map<string, ScoreSignal[]>> {
@@ -65,7 +65,7 @@ export async function scoreCompanies(db: SupabaseClient, agencyId: string, profi
       explanation: r.explanation, excluded_reason: r.excluded, is_test: c.is_test,
     }).select("id").single();
     if (e) throw new Error(e.message);
-    out.push({ companyId: c.id, name: c.name, scoreId: data.id as string, score: r.score, reason: r.reason, signalIds: r.signals.map((s) => s.id), excluded: r.excluded, buyerType: match?.buyerType ?? null, need: match?.need ?? null });
+    out.push({ companyId: c.id, name: c.name, scoreId: data.id as string, score: r.score, reason: r.reason, signalIds: r.signals.map((s) => s.id), excluded: r.excluded, buyerType: match?.buyerType ?? null, need: match?.need ?? null, match });
   }
   return out.sort((a, b) => b.score - a.score);
 }
@@ -73,11 +73,11 @@ export async function scoreCompanies(db: SupabaseClient, agencyId: string, profi
 // Scores all of an agency's leads again (after the fit with its services was judged anew), so lists,
 // reasons and signals follow the current services. Leads keep the kind of client they were found as.
 export async function rescoreLeads(db: SupabaseClient, agencyId: string, profile: AgencyProfile): Promise<number> {
-  const { data } = await db.from("leads").select("id, company_id, buyer_type, need").eq("agency_id", agencyId).limit(300);
-  const rows = (data ?? []) as { id: string; company_id: string; buyer_type: string | null; need: string | null }[];
+  const { data } = await db.from("leads").select("id, company_id, buyer_type, need, fit_type, match_reason, match_evidence, match_evidence_url").eq("agency_id", agencyId).limit(300);
+  const rows = (data ?? []) as { id: string; company_id: string; buyer_type: string | null; need: string | null; fit_type: BuyerMatch["fitType"]; match_reason: string | null; match_evidence: string | null; match_evidence_url: string | null }[];
   if (!rows.length) return 0;
   const matches = new Map<string, BuyerMatch>();
-  for (const r of rows) if (r.buyer_type) matches.set(r.company_id, { buyerType: r.buyer_type, need: r.need });
+  for (const r of rows) if (r.buyer_type) matches.set(r.company_id, { buyerType: r.buyer_type, need: r.need, fitType: r.fit_type, matchReason: r.match_reason, evidence: r.match_evidence, evidenceUrl: r.match_evidence_url });
   const scored = await scoreCompanies(db, agencyId, profile, rows.map((r) => r.company_id), matches);
   for (const s of scored) {
     await db.from("leads").update({
@@ -104,6 +104,7 @@ export async function addLeads(db: SupabaseClient, agencyId: string, scored: Sco
     const { error } = await db.from("leads").insert({
       agency_id: agencyId, company_id: s.companyId, score: s.score, reason: s.reason, signal_ids: s.signalIds,
       score_id: s.scoreId, shortlisted_on: today, discovery_run_id: discoveryRunId, buyer_type: s.buyerType, need: s.need,
+      fit_type: s.match?.fitType ?? null, match_reason: s.match?.matchReason ?? null, match_evidence: s.match?.evidence ?? null, match_evidence_url: s.match?.evidenceUrl ?? null,
     });
     if (error) throw new Error(error.message);
   }

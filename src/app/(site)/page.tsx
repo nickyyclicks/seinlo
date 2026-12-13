@@ -104,7 +104,7 @@ export default function HomePage() {
             <p>Een persoonlijk eerste bericht in je eigen stijl. Jij past het aan en verstuurt het zelf.</p>
             <div className="sn-steps4__mock" aria-hidden="true">
               <small>Concept, in jouw stijl</small>
-              <p>Hoi Marieke, gefeliciteerd met de nieuwe winkel in Haren. Ik zag dat de site op mobiel wat traag laadt…</p>
+              <p>Hoi, gefeliciteerd met de nieuwe winkel in Haren. Ik zag dat de site op mobiel wat traag laadt…</p>
             </div>
           </li>
         </ol>
@@ -131,7 +131,7 @@ export default function HomePage() {
         <div className="sn-s4__row">
           <div className="sn-s4__intro">
             <p className="sn-s4__kicker">Signalen</p>
-            <h2 className="sn-s4__title">Vijf signalen dat een bedrijf je nu nodig heeft</h2>
+            <h2 className="sn-s4__title">Vijf signalen die laten zien dat een bedrijf je nu nodig heeft</h2>
           </div>
           <Link href="/signalen" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Meer over signalen</Link>
         </div>

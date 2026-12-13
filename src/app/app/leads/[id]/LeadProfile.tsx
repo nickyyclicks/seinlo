@@ -24,6 +24,10 @@ const nl = (v: number) => String(v).replace(".", ",");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
 const short = (iso: string) => new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" }).format(new Date(iso)).replace(".", "");
 
+// How a lead matches the agency (13 December 2026): a kind of client it listed, one that clearly fits its
+// services, or a less obvious one worth trying.
+const MATCH_NAME = { direct: "Past bij je doelgroep", related: "Past bij je diensten", exploratory: "Verkennende kans" } as const;
+
 export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin, deal }: {
   d: LeadDetail; userId: string | null; draft: OutreachDraft | null; defaultFormality: "je" | "u"; audits: AuditListItem[]; origin: string;
   deal: { tasks: Task[]; plan: PlanInfo; today: string; allowance: { left: number | null; total: number | null } };
@@ -133,8 +137,20 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
         <div className="sn-col">
           <section className="sn-glow g-mix sn-why" aria-labelledby="h-why">
             <div className="sn-why__text">
-              <h2 id="h-why" className="sn-kicker">Waarom nu</h2>
+              <h2 id="h-why" className="sn-kicker">{open.length ? "Waarom nu" : "Waarom dit bedrijf bij je past"}</h2>
               <p className="sn-big">{lead.reason}</p>
+              {(lead.match.fitType || lead.match.reason) && (
+                <div className="sn-matchinfo">
+                  {lead.match.fitType && <span className={`sn-matchtag sn-matchtag--${lead.match.fitType}`}>{MATCH_NAME[lead.match.fitType]}</span>}
+                  {lead.match.reason && <p className="sn-body">{lead.match.reason}</p>}
+                  {lead.match.evidence && (
+                    <p className="sn-body-s sn-muted">
+                      Gezien: {lead.match.evidence}
+                      {lead.match.evidenceUrl && <> (<a className="sn-link" href={lead.match.evidenceUrl} target="_blank" rel="noopener noreferrer nofollow">bron</a>)</>}
+                    </p>
+                  )}
+                </div>
+              )}
               {lead.why && (
                 <details className="sn-sources">
                   <summary>Hoe de score van {lead.score} is opgebouwd</summary>

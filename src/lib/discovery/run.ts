@@ -166,7 +166,7 @@ async function checkCandidates(db: SupabaseClient, candidates: FoundCandidate[],
       stats.passed++;
       ids.push(companyId);
       sites.set(companyId, site.pages);
-      if (c.buyerType) matches.set(companyId, { buyerType: c.buyerType, need: c.need });
+      if (c.buyerType) matches.set(companyId, { buyerType: c.buyerType, need: c.need, fitType: c.fitType, matchReason: c.matchReason, evidence: c.evidence, evidenceUrl: c.evidenceUrl });
     }).map((p) => p.catch((e) => { console.error("discovery check failed", e); })));
   }
   return ids;

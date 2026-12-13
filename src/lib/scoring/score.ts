@@ -94,8 +94,14 @@ const sameDomain = (a: string | null, b: string) => {
 // The kind of business the web search found the company as (one of the agency's "soorten klanten"),
 // and why it may need the agency. This is a reason on its own: a wedding venue is a lead for a
 // photographer even when its website has nothing wrong with it.
-export type BuyerMatch = { buyerType: string; need: string | null };
-const MATCH_VALUE = 0.55;
+// fitType (13 December 2026): direct = a kind of client the agency listed, related = not listed but clearly
+// suited to its services, exploratory = less obvious, worth testing. A less direct match counts for less.
+export type BuyerMatch = {
+  buyerType: string; need: string | null;
+  fitType?: "direct" | "related" | "exploratory" | null; matchReason?: string | null; evidence?: string | null; evidenceUrl?: string | null;
+};
+const MATCH_VALUE = { direct: 0.55, related: 0.45, exploratory: 0.3 } as const;
+export const FIT_LABEL = { direct: "een soort klant die je zelf noemt", related: "past bij je diensten, al noemde je dit soort klant niet", exploratory: "een verkennende kans, minder voor de hand liggend" } as const;
 
 export function scoreLead(input: {
   agency: AgencyProfile;
@@ -124,10 +130,10 @@ export function scoreLead(input: {
     const value = WEIGHT[s.type] * relevance(s.type) * s.confidence * freshness;
     return { s, value, freshness, ageDays };
   }).sort((a, b) => b.value - a.value);
-  const signalPoints = 50 * (1 - valued.reduce((acc, v) => acc * (1 - v.value), 1 - (match ? MATCH_VALUE : 0)));
+  const signalPoints = 50 * (1 - valued.reduce((acc, v) => acc * (1 - v.value), 1 - (match ? MATCH_VALUE[match.fitType ?? "direct"] : 0)));
   const signalLines = valued.map(({ s, freshness, ageDays }) =>
     `${TYPE_LABEL[s.type]}: ${s.summary.replace(/\.$/, "")}. Zekerheid ${pct(s.confidence)}, past ${pct(relevance(s.type))} bij je diensten, actualiteit ${pct(freshness)} (${ageDays < 1 ? "vandaag" : Math.round(ageDays) === 1 ? "1 dag" : `${Math.round(ageDays)} dagen`} ${HALF_LIFE[s.type].from === "detected" ? "geleden gevonden" : "geleden bevestigd"}).`);
-  if (match) signalLines.unshift(`Soort klant: ${match.buyerType}, een soort bedrijf dat jouw diensten koopt${match.need ? `. ${match.need.replace(/\.$/, "")}` : ""}.`);
+  if (match) signalLines.unshift(`Soort klant: ${match.buyerType}, ${match.fitType ? FIT_LABEL[match.fitType] : "een soort bedrijf dat jouw diensten koopt"}${match.need ? `. ${match.need.replace(/\.$/, "")}` : ""}.`);
   if (!understood) signalLines.push("Seinlo kent je diensten nog niet goed genoeg om website-signalen mee te tellen. Vul je diensten aan in je profiel.");
 
   // ---- Fit (max 30) ----
@@ -199,8 +205,10 @@ export function scoreLead(input: {
   const fitBits = [sector === 15 ? fitLines[0].match(/"([^"]+)"/)?.[1] : null, size === 10 && company.size_band ? COMPANY_SIZES.find((s) => s.id === company.size_band)!.label.toLowerCase() : null, place || null].filter(Boolean);
   // "Transportbedrijf: Transportbedrijf met…": when the need already starts with the kind of client, show the need alone.
   const cap = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}`;
-  const repeats = !!match?.need && match.need.toLowerCase().startsWith(match.buyerType.toLowerCase().split(" ")[0]);
-  const lead = match ? [repeats ? cap(match.need!) : `${cap(match.buyerType)}${match.need ? `: ${match.need}` : ""}`] : [];
+  // Also "Accountantskantoren: Accountantskantoor…" (plural and singular share their first letters).
+  const need = match?.need ? ownPlaceOnly(match.need, [company.city, company.municipality]) : null;
+  const repeats = !!need && need.toLowerCase().slice(0, 8) === match!.buyerType.toLowerCase().split(" ")[0].slice(0, 8);
+  const lead = match ? [repeats ? cap(need!) : `${cap(match.buyerType)}${need ? `: ${need}` : ""}`] : [];
   const reasonParts = [...lead, ...valued.filter((v) => relevance(v.s.type) >= FIT).slice(0, match ? 1 : 2).map((v) => v.s.summary)];
   const reason = `${reasonParts.map((p) => p.replace(/\.$/, "")).join(". ")}.${fitBits.length ? ` Past bij je: ${fitBits.join(", ")}.` : ""}`.slice(0, 1000);
 
@@ -228,3 +236,11 @@ function exclusion(agency: AgencyProfile, company: ScoreCompany, signals: ScoreS
   return null;
 }
 
+
+// The search sometimes wrote the agency's own town into the need ("Bouwbedrijf in Tilburg…") for a company
+// elsewhere. "in <Plaats>" stays only when it is the company's own place. Test report 13 December 2026.
+export function ownPlaceOnly(need: string, own: (string | null | undefined)[]): string {
+  const mine = own.filter(Boolean).map((p) => p!.toLowerCase());
+  return need.replace(/\s+(?:in|uit|rond)\s+([A-Z][\p{L}'-]+(?:\s+(?:aan|op|en|bij)\s+(?:de\s+|den\s+)?[A-Z][\p{L}'-]+)?)/gu,
+    (all: string, place: string) => (mine.includes(place.toLowerCase()) ? all : "")).replace(/\s{2,}/g, " ").trim();
+}

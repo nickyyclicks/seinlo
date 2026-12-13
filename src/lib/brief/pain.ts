@@ -5,7 +5,17 @@
 // service: the agency's own service that solves it, exactly as the agency lists it.
 export type PainPoint = { text: string; why: string; url: string | null; service: string | null };
 
-const tidy = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+// Too long: cut at the last whole sentence, or else the last whole word, and end with a full stop, never
+// halfway a word ("…per type" without a point, test report 13 December 2026).
+export const tidy = (v: unknown, max: number) => {
+  if (typeof v !== "string") return "";
+  const t = v.replace(/\s+/g, " ").trim();
+  if (t.length <= max) return t;
+  const cut = t.slice(0, max);
+  const sentence = cut.lastIndexOf(". ");
+  if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:\s]+$/, "")}.`;
+};
 // No contact details or invented figures in a suggestion.
 const risky = (s: string) => /@|\b\d{6,}\b|\+31|\b06[\s-]?\d/.test(s);
 

@@ -54,12 +54,12 @@ export function TodayView({ date, greeting, firstName, justOnboarded, newPasswor
           {leads.length > 0 ? (
             <div className="sn-tblwrap">
               <table className="sn-tbl">
-                <thead><tr><th scope="col">Bedrijf</th><th scope="col" className="hide-s">Signaal</th><th scope="col" className="hide-s">Waarom nu</th><th scope="col">Match</th><th scope="col"><span className="sn-visually-hidden">Acties</span></th></tr></thead>
+                <thead><tr><th scope="col">Bedrijf</th><th scope="col" className="hide-s hide-m">Signaal</th><th scope="col" className="hide-s">Waarom</th><th scope="col">Match</th><th scope="col"><span className="sn-visually-hidden">Acties</span></th></tr></thead>
                 <tbody>
                   {leads.slice(0, 6).map((l) => (
                     <tr key={l.id}>
                       <td><Link href={`/app/leads/${l.id}`} className="sn-co"><Company type={l.signals[0]} name={l.name} sub={l.place} /></Link></td>
-                      <td className="hide-s">{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Nog geen</span>}</td>
+                      <td className="hide-s hide-m">{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Past bij je profiel</span>}</td>
                       <td className="cut hide-s" title={l.reason}>{l.reason}</td>
                       <td><Dots score={l.score} /></td>
                       <td className="act"><span className="sn-hz"><SaveButton leadId={l.id} status={l.status} /><Link href={`/app/leads/${l.id}`} className="sn-pbtn sn-pbtn--line hide-s">Bekijk</Link></span></td>

@@ -1,9 +1,12 @@
 // "Zoek nieuwe bedrijven" (Phase 11): reading a company's own website and deciding whether it may
 // become a lead. No internet: the pages and the PDOK answers are fixtures.
-const { readCompany, findAddresses, pickCompanyPages } = require("../.build/lib/discovery/read-company.js");
+const { readCompany, findAddresses, pickCompanyPages, cleanCompanyName } = require("../.build/lib/discovery/read-company.js");
+const { ownPlaceOnly } = require("../.build/lib/scoring/score.js");
 const { checkCompany } = require("../.build/lib/discovery/check.js");
 const { findAddress } = require("../.build/lib/data/pdok.js");
 const { findKvk } = require("../.build/lib/signals/parse.js");
+const { ownPage, searchBrief } = require("../.build/lib/discovery/search-brief.js");
+const { scoreLead } = require("../.build/lib/scoring/score.js");
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", m); };
 
 // ---------- A real-looking company website ----------
@@ -80,9 +83,36 @@ ok(!!noAcq.noAcquisition, "'acquisitie niet op prijs gesteld' is respected");
   ok((await checkCompany("jansen.nl", reading, { provinces: [], wholeCountry: true }, async () => a)).ok, "whole country: any province");
   const unknown = await checkCompany("jansen.nl", reading, groningen, async () => null);
   ok(!unknown.ok && unknown.reason === "adres niet gevonden bij PDOK", "address PDOK does not know: skipped");
-  const noKvk = readCompany([{ url: "https://q.nl/", html: "<p>Wij zijn een team.</p><p>Markt 1, 9401 GS Assen</p>" }]);
-  ok((await checkCompany("q.nl", noKvk, groningen, async () => a)).reason === "geen KVK-nummer op de website", "no KVK number on the site: skipped");
+  // Since 13 December 2026 a KVK number is no longer required: a real address that PDOK knows is enough.
+  const noKvk = readCompany([{ url: "https://q.nl/", html: "<p>Wij zijn een team.</p><p>Markt 1, 9401 GS Assen</p>" }], "Bakkerij Q");
+  const nk = await checkCompany("q.nl", noKvk, groningen, async () => a);
+  ok(nk.ok && !nk.facts.identifiers.some((i) => i.kind === "kvk") && nk.evidence.kvkUrl === null, "no KVK number on the site: accepted on the PDOK address, without a KVK identifier");
   ok((await checkCompany("piet.nl", solo, { provinces: ["Drenthe"], wholeCountry: false }, async () => a)).reason === "lijkt een eenmanszaak", "one-person business: skipped before PDOK");
   ok((await checkCompany("z.nl", noAcq, groningen, async () => a)).reason === "wil geen acquisitie", "no sales approaches wanted: skipped");
+  // ---------- Test report 13 December 2026 ----------
+  ok(cleanCompanyName("Alle rechten voorbehouden Moos B.V.") === "Moos B.V.", "name: 'Alle rechten voorbehouden' removed");
+  ok(cleanCompanyName("© 2026 Moos B.V. All rights reserved") === "Moos B.V.", "name: copyright line removed");
+  ok(cleanCompanyName("De website van Pietersen Trading!") === "Pietersen Trading", "name: 'De website van' and '!' removed");
+  ok(cleanCompanyName("Interesse? Vraag vrijblijvend een offerte aan bij ons team") === null, "name: a sentence is not a name");
+  ok(findKvk("Ingeschreven bij de Kamer van Koophandel onder nummer 12345678.") === "12345678", "KVK: 'Kamer van Koophandel onder nummer'");
+  ok(findKvk("KvK-nr.: 1234 5678") === "12345678", "KVK: 'KvK-nr.' with a space in the number");
+  ok(ownPlaceOnly("Bouwbedrijf met lange ervaring in Tilburg dat planning kan digitaliseren.", ["Amsterdam", "Amsterdam"]) === "Bouwbedrijf met lange ervaring dat planning kan digitaliseren.", "need: another town is dropped");
+  ok(ownPlaceOnly("Bakkerij in Haren met een nieuwe winkel.", ["Haren", "Groningen"]) === "Bakkerij in Haren met een nieuwe winkel.", "need: the company's own town stays");
+  // ---------- Wider search with match types, 13 December 2026 ----------
+  ok(ownPage("https://www.bakker.nl/over-ons", "bakker.nl") === "https://www.bakker.nl/over-ons", "evidence: a page on the company's own site is kept");
+  ok(ownPage("shop.bakker.nl/x", "bakker.nl") === "https://shop.bakker.nl/x", "evidence: a subdomain of the own site is kept");
+  ok(ownPage("https://www.kvk.nl/bakker", "bakker.nl") === null, "evidence: a page on another site is dropped");
+  ok(ownPage("https://evilbakker.nl/", "bakker.nl") === null, "evidence: a look-alike domain is dropped");
+  ok(ownPage("javascript:alert(1)", "bakker.nl") === null, "evidence: no script links");
+  const stekz = { website: "stekz.com", services: ["Maatwerk software", "Automatisering", "AI agents", "Koppelingen"], target_audience: "Mkb", positioning: "", tone: "", default_formality: "je",
+    ideal_clients: "", problems_solved: "Veel handwerk en losse systemen", ideal_sectors: ["Productie", "Logistiek"], sectors_only: false, buyer_types: ["Productiebedrijven"], ideal_sizes: ["mkb"],
+    provinces: ["Noord-Brabant"], whole_country: false, analysis_id: null, onboarded_at: null, signal_fit: null };
+  const brief = searchBrief(stekz, "Stekz", 10, ["oud.nl"], null);
+  ok(brief.includes("Veel handwerk en losse systemen") && brief.includes("nee (aangrenzende sectoren mogen ook)") && brief.includes("oud.nl") && !brief.includes("<wens>"), "brief: problems, open sectors and known sites included; no focus when none given");
+  ok(searchBrief({ ...stekz, sectors_only: true }, "Stekz", 10, [], "groothandels").includes("ja (harde grens)") , "brief: 'only these sectors' becomes a hard limit");
+  const base = { agency: { ...stekz, ideal_sizes: [] }, company: { id: "c", name: "X", sectors: [], size_band: null, province: "Noord-Brabant", city: "Breda", municipality: "Breda", do_not_contact: false, legal_form: null, is_active: true }, signals: [], feedback: {}, now: new Date() };
+  const direct = scoreLead({ ...base, match: { buyerType: "Productiebedrijf", need: null, fitType: "direct" } });
+  const explore = scoreLead({ ...base, match: { buyerType: "Verhuurbedrijf", need: null, fitType: "exploratory" } });
+  ok(!direct.excluded && !explore.excluded && direct.score > explore.score, `score: a direct match counts more than an exploratory one (${direct.score} > ${explore.score})`);
   process.exit(fails ? 1 : 0);
 })();

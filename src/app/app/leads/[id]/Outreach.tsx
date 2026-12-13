@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "@/components/Feedback";
 import { Check, Copy, PenLine, RotateCcw, TriangleAlert } from "lucide-react";
 import type { OutreachDraft, OutreachVersion } from "@/lib/outreach/store";
 import { dayText } from "@/lib/leads-shared";
@@ -43,7 +44,9 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
   const [saved, setSaved] = useState({ je: textsOf(initial?.je ?? null), u: textsOf(initial?.u ?? null) });
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
-  const [writing, startWriting] = useTransition();
+  // Not a transition: that stays "busy" until the whole lead page has refreshed in the background,
+  // long after the texts are back (test report 13 December 2026).
+  const [writing, setWriting] = useState(false);
   const [saving, startSaving] = useTransition();
 
   const dirty = (f: "je" | "u") => JSON.stringify(texts[f]) !== JSON.stringify(saved[f]);
@@ -58,14 +61,19 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
     if (anyDirty && !window.confirm("Je aanpassingen zijn nog niet opgeslagen. Toch nieuwe berichten laten schrijven?")) return;
     setError(null);
     setStatus(null);
-    startWriting(async () => {
-      const res = await generateOutreach(leadId);
-      if (!res.ok) return setError(res.message);
-      const fresh = { je: textsOf(res.draft.je), u: textsOf(res.draft.u) };
-      setDraft(res.draft);
-      setTexts(fresh);
-      setSaved(fresh);
-    });
+    setWriting(true);
+    generateOutreach(leadId)
+      .then((res) => {
+        if (!res.ok) return setError(res.message);
+        const fresh = { je: textsOf(res.draft.je), u: textsOf(res.draft.u) };
+        setDraft(res.draft);
+        setTexts(fresh);
+        setSaved(fresh);
+        setStatus("De berichten zijn klaar. Lees ze na en pas aan wat je wilt.");
+        toast("De berichten zijn klaar.");
+      })
+      .catch(() => setError("Het schrijven lukte niet. Probeer het opnieuw."))
+      .finally(() => setWriting(false));
   };
 
   const save = () => {
@@ -79,6 +87,7 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
         setSaved((prev) => ({ ...prev, [f]: texts[f] }));
       }
       setStatus("Je aanpassingen zijn opgeslagen.");
+      toast("Je aanpassingen zijn opgeslagen.");
     });
   };
 

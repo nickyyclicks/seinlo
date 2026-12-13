@@ -178,6 +178,8 @@ export function JourneyMap({ open, onClose, leadId, company, tasks, setTasks, pl
   const [, start] = useTransition();
   const done = tasks.filter((t) => t.doneAt).length;
   const dated = tasks.filter((t) => t.dueOn && !t.doneAt).length;
+  // "Bekijk in je planning" opens on the week of the first open step with a date.
+  const firstDue = tasks.filter((t) => !t.doneAt && t.dueOn).map((t) => t.dueOn!).sort()[0] ?? null;
   const waiting = tasks.filter((t) => !t.inPlanning && !t.doneAt);
   const [placing, startPlace] = useTransition();
   const [placedAt, setPlacedAt] = useState(0);
@@ -230,7 +232,7 @@ export function JourneyMap({ open, onClose, leadId, company, tasks, setTasks, pl
               {placing ? <Spinner /> : <CalendarPlus aria-hidden="true" />}{placing ? "Bezig" : "Zet in je planning"}
             </button>
           ) : tasks.length > 0 && (
-            <Link className="sn-pbtn sn-pbtn--line" href="/app/planning"><CalendarCheck aria-hidden="true" />Bekijk in je planning</Link>
+            <Link className="sn-pbtn sn-pbtn--line" href={firstDue ? `/app/planning?week=${firstDue}` : "/app/planning"}><CalendarCheck aria-hidden="true" />Bekijk in je planning</Link>
           )}
           <button type="button" className="sn-save" disabled={!dated} onClick={() => downloadIcs(tasks, company)} aria-label="Download voor Google Agenda of Outlook" title="Download voor Google Agenda of Outlook">
             <Download aria-hidden="true" />
@@ -255,7 +257,7 @@ export function JourneyMap({ open, onClose, leadId, company, tasks, setTasks, pl
                   <KindIcon kind={t.kind} />
                   <span>
                     <b>{t.title}</b>
-                    <span className="sn-body-s sn-muted">{kindLabel(t.kind)}{t.draftBody ? ", e-mail klaar" : t.note && t.kind === "call" ? ", belscript klaar" : ""}{!t.inPlanning && !t.doneAt ? ", nog niet in je planning" : ""}</span>
+                    <span className="sn-body-s sn-muted">{kindLabel(t.kind)}{t.draftBody ? ", e-mail klaar" : t.kind === "call" && t.note?.includes("Belscript:") ? ", belscript klaar" : ""}{!t.inPlanning && !t.doneAt ? ", nog niet in je planning" : ""}</span>
                   </span>
                 </button>
                 <span className="sn-jm__tools">

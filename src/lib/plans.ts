@@ -19,7 +19,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 70,
     highlight: false,
     limits: { users: 1, leadsPerSearch: 5, trackedCompanies: 10, auditsPerMonth: 5, aiMessagesPerMonth: 10, dealPlansPerMonth: 3, tenders: false },
-    features: ["Elke week 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 audits en voorstellen per maand", "1 provincie"],
+    features: ["Elke week tot 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 audits en voorstellen per maand", "1 provincie"],
   },
   {
     id: "freelancer",
@@ -28,7 +28,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 240,
     highlight: true,
     limits: { users: 1, leadsPerSearch: 10, trackedCompanies: 50, auditsPerMonth: 20, aiMessagesPerMonth: 50, dealPlansPerMonth: 20, tenders: false },
-    features: ["Elke week 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 audits en voorstellen per maand", "1 provincie"],
+    features: ["Elke week tot 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 audits en voorstellen per maand", "1 provincie"],
   },
   {
     id: "agency",
@@ -37,7 +37,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 640,
     highlight: false,
     limits: { users: 5, leadsPerSearch: 15, trackedCompanies: 500, auditsPerMonth: null, aiMessagesPerMonth: null, dealPlansPerMonth: null, tenders: true },
-    features: ["Elke week 15 nieuwe bedrijven, 5 gebruikers", "Stappenplannen zonder limiet", "Voorstellen en berichten zonder limiet", "Heel Nederland en aanbestedingen"],
+    features: ["Elke week tot 15 nieuwe bedrijven, 5 gebruikers", "Stappenplannen zonder limiet", "Voorstellen en berichten zonder limiet", "Heel Nederland en aanbestedingen"],
   },
 ];
 
@@ -51,7 +51,9 @@ export const toPlanId = (v: unknown): PlanId => (v === "start" || v === "agency"
 
 // The limits that apply to an agency right now. During the trial the chosen plan applies, but never more
 // than Freelancer for the things that cost AI money: a trial on Bureau tries Freelancer's numbers.
-export function limitsFor(agency: { plan: "trial" | PlanId; chosen_plan: PlanId }): PlanLimits {
+// Test accounts get the plan they picked, so every plan can be tried (test report 13 December 2026).
+export function limitsFor(agency: { plan: "trial" | PlanId; chosen_plan: PlanId; is_tester?: boolean | null }): PlanLimits {
   if (agency.plan !== "trial") return planById(agency.plan).limits;
+  if (agency.is_tester) return planById(toPlanId(agency.chosen_plan)).limits;
   return planById(agency.chosen_plan === "start" ? "start" : "freelancer").limits;
 }

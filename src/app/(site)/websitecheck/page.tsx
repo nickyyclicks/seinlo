@@ -16,7 +16,7 @@ export default function WebsiteCheckPage() {
           <h1 className="sn-display-xl">Stuur een check in plaats van een verkooppraatje.</h1>
           <p className="sn-pagehead__lead">
             “We hebben even naar je website gekeken, dit vonden we.” Een kort rapport over de website van je prospect, in
-            jouw logo en kleuren. Behulpzaam eerst, verkopen nooit.
+            jouw logo en kleuren. Eerst laten zien wat beter kan, dan pas over je diensten praten.
           </p>
         </header>
       </div>
@@ -66,8 +66,8 @@ export default function WebsiteCheckPage() {
             <div className="sn-stack">
               <h2 className="sn-display-l">Gratis één website checken</h2>
               <p className="sn-lead-text">
-                Binnenkort kan iedereen hier zonder account één website gratis laten checken. Zo zie je precies wat je
-                prospects te zien krijgen.
+                Wil je zien hoe een audit eruitziet? Probeer Seinlo 14 dagen gratis en maak er een voor een bedrijf naar keuze.
+                Zo zie je precies wat je prospects te zien krijgen.
               </p>
             </div>
             <div className="sn-stack">

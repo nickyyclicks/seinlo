@@ -72,7 +72,7 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
     return (
       <p className="sn-today__search-note sn-busy" role="status">
         <Spinner />
-        <span>Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt een paar minuten; je mag deze pagina sluiten.</span>
+        <span>Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt meestal één tot vijf minuten; je mag deze pagina sluiten.</span>
       </p>
     );
   }
@@ -84,8 +84,8 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
       {state.lastProblem && (
         <p className="sn-notice sn-notice--error" role="status">
           {state.lastProblem.status === "empty"
-            ? "De vorige zoekronde vond geen bedrijven die door de controle kwamen. Die telt niet als je zoekronde van deze week."
-            : state.lastProblem.message ?? "De vorige zoekronde lukte niet. Die telt niet als je zoekronde van deze week."}
+            ? "Je laatste zoekronde vond geen bedrijven die door de controle kwamen. Die telt niet als je zoekronde van deze week, dus je kunt het opnieuw proberen."
+            : state.lastProblem.message ?? "Je laatste zoekronde lukte niet. Die telt niet als je zoekronde van deze week, dus je kunt het opnieuw proberen."}
         </p>
       )}
       {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
@@ -103,9 +103,9 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
           </div>
           <button type="button" className="sn-btn sn-btn--primary" onClick={search} disabled={pending}>
             {!pending && <Search strokeWidth={2} aria-hidden="true" />}
-            {pending ? <><Spinner />Bezig met starten</> : `Zoek ${perSearch} nieuwe bedrijven`}
+            {pending ? <><Spinner />Bezig met starten</> : `Zoek tot ${perSearch} nieuwe bedrijven`}
           </button>
-          <p className="sn-today__search-note">Eén keer per week. Seinlo zoekt op het web en controleert elk bedrijf op zijn eigen website: KVK-nummer, adres en geen eenmanszaak.</p>
+          <p className="sn-today__search-note">Eén keer per week. Seinlo zoekt bedrijven die bij je diensten passen en controleert elk bedrijf op zijn eigen website: een echt adres en geen eenmanszaak. Vindt het er minder die echt passen, dan zie je er minder, nooit willekeurige bedrijven.</p>
         </>
       )}
       {(state.nextAt || state.triesLeft === 0) && state.tester && (
@@ -123,7 +123,6 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
 
 // Why a search found fewer companies than asked, from what the check turned down.
 const REJECT_TEXT: Record<string, string> = {
-  "geen KVK-nummer op de website": "geen KVK-nummer op de site",
   "geen adres op de website": "geen adres op de site",
   "adres niet gevonden bij PDOK": "een adres dat niet bestaat",
   "buiten het werkgebied": "buiten je werkgebied",

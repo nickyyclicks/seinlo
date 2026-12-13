@@ -67,6 +67,7 @@ export type LeadDetail = {
     id: string; score: number; reason: string; status: LeadStatus; feedback: 1 | -1 | null; notes: string; dealValueCents: number | null; lostReason: LostReason | null; feedbackReason: FeedbackReason | null;
     assignedTo: string | null; createdAt: string; why: { label: string; points: number; max: number; lines: string[] }[] | null; scoredAt: string | null;
     buyerType: string | null; need: string | null; painPoints: PainPoint[];
+    match: { fitType: "direct" | "related" | "exploratory" | null; reason: string | null; evidence: string | null; evidenceUrl: string | null };
   };
   company: {
     id: string; name: string; legalForm: string | null; street: string | null; houseNumber: string | null; postcode: string | null;
@@ -92,13 +93,14 @@ export type LeadDetail = {
 export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId: string): Promise<LeadDetail | null> {
   const { data: l } = await db
     .from("leads")
-    .select("id, company_id, score, reason, status, feedback, notes, deal_value_cents, assigned_to, created_at, lost_reason, feedback_reason, buyer_type, need, pain_points, stored:lead_scores!leads_score_id_fkey(components, computed_at)")
+    .select("id, company_id, score, reason, status, feedback, notes, deal_value_cents, assigned_to, created_at, lost_reason, feedback_reason, buyer_type, need, pain_points, fit_type, match_reason, match_evidence, match_evidence_url, stored:lead_scores!leads_score_id_fkey(components, computed_at)")
     .eq("agency_id", agencyId).eq("id", leadId).maybeSingle();
   if (!l) return null;
   const lead = l as unknown as {
     id: string; company_id: string; score: number; reason: string; status: LeadStatus; feedback: 1 | -1 | null; notes: string | null;
     deal_value_cents: number | null; assigned_to: string | null; created_at: string; lost_reason: LostReason | null; feedback_reason: FeedbackReason | null;
     buyer_type: string | null; need: string | null; pain_points: unknown;
+    fit_type: "direct" | "related" | "exploratory" | null; match_reason: string | null; match_evidence: string | null; match_evidence_url: string | null;
     stored: { components: { parts?: LeadDetail["lead"]["why"] }; computed_at: string } | null;
   };
 
@@ -133,6 +135,7 @@ export async function getLeadDetail(db: SupabaseClient, agencyId: string, leadId
       lostReason: lead.lost_reason, feedbackReason: lead.feedback_reason,
       why: tidyWhy(lead.stored?.components.parts ?? null), scoredAt: lead.stored?.computed_at ?? null,
       buyerType: lead.buyer_type, need: lead.need, painPoints: painPointsFromRow(lead.pain_points),
+      match: { fitType: lead.fit_type, reason: lead.match_reason, evidence: lead.match_evidence, evidenceUrl: lead.match_evidence_url },
     },
     company: {
       id: company.id as string, name: company.name as string, legalForm: company.legal_form as string | null,

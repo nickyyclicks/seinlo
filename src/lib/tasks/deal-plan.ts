@@ -19,6 +19,7 @@ const Step = z.object({
   why: z.string().describe("1 of 2 zinnen: waarom deze stap, en wat je ermee wilt bereiken."),
   tip: z.string().nullable().describe("Een concrete tip voor deze stap, of null."),
   email: z.object({ subject: z.string(), body: z.string() }).nullable().describe("Alleen bij kind=email: de e-mail. Anders null."),
+  call_script: z.string().nullable().optional().describe("Alleen bij kind=call: een kort belscript als losse regels (opening, observatie, twee vragen, reactie op 'geen interesse', afsluiting). Anders null."),
 });
 const Output = z.object({
   summary: z.string().describe("Voor de gebruiker: in 2 of 3 zinnen de aanpak, en welke dienst het beste aansluit."),
@@ -45,6 +46,7 @@ Het plan:
 - Bij een voorstelstap (proposal) kan de gebruiker in Seinlo een audit en voorstel maken voor dit bedrijf. Een lokale winkel of horecazaak kun je ook bezoeken; een kantoor eerder bellen.
 - Geef bij elke stap kort waarom, en waar het helpt een praktische tip (wat je meeneemt naar het gesprek, wat je in het voorstel zet, hoe je reageert op twijfel).
 - Schrijf bij elke e-mailstap de e-mail uit. Bij andere stappen geen e-mail.
+- Schrijf bij elke belstap (call) een kort belscript als spiekbriefje van losse regels: een openingszin, de observatie, twee open vragen, een rustige reactie op "geen interesse" en een afsluiting met een volgende stap. Geen tekst om voor te lezen.
 
 Feiten en eerlijkheid:
 - Gebruik alleen de feiten, het bedrijfsprofiel en de gegevens van de afzender. Verzin niets: geen namen van contactpersonen, geen klanten, resultaten, prijzen, cijfers of datums die er niet staan.

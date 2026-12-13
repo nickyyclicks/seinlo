@@ -49,7 +49,7 @@ export default function HowItWorksPage() {
               <span className="sn-step__num">2</span>
               <h2 className="sn-heading">Seinlo zoekt bedrijven die bij je passen</h2>
               <p className="sn-body sn-muted">
-                Eén klik per week: Seinlo zoekt op het web en controleert elk bedrijf op zijn eigen website, met KVK-nummer en adres. Dan kijkt het naar marketingvacatures, trage websites en groei. Alleen in jouw regio en voor jouw diensten.
+                Eén klik per week: Seinlo zoekt op het web naar bedrijven met de problemen die jij oplost, ook in sectoren waar je zelf nog niet aan dacht, en controleert elk bedrijf op zijn eigen website en adres. Dan kijkt het naar marketingvacatures, trage websites en groei. Alleen in jouw regio en voor jouw diensten.
               </p>
             </div>
             <div className="sn-step__art sn-block--sun" aria-hidden="true">
@@ -79,7 +79,7 @@ export default function HowItWorksPage() {
               <h2 className="sn-heading">Je krijgt een korte lijst met de beste leads</h2>
               <p className="sn-body sn-muted">
                 Elke lead krijgt een score van 0 tot 100, een reden in gewone taal en links naar het bewijs. Elke week
-                5, 10 of 15 nieuwe bedrijven, afhankelijk van je abonnement.
+                tot 5, 10 of 15 nieuwe bedrijven, afhankelijk van je abonnement. Vindt Seinlo er minder die echt passen, dan zie je er minder.
               </p>
             </div>
             <div className="sn-step__art sn-block--beacon" aria-hidden="true">
@@ -87,9 +87,9 @@ export default function HowItWorksPage() {
                 <div className="sn-lead__top">
                   <div>
                     <p className="sn-lead__name">Bakkerij Korenschoof</p>
-                    <p className="sn-lead__place">Groningen, korenschoof.nl</p>
+                    <p className="sn-lead__place">Haren, korenschoof.nl</p>
                   </div>
-                  <Strength score={92} hot />
+                  <Strength score={82} hot />
                 </div>
                 <div className="sn-chips"><SignalBadge type="job" /><SignalBadge type="speed" /></div>
               </article>
@@ -107,7 +107,7 @@ export default function HowItWorksPage() {
             <div className="sn-step__art sn-block--mint" aria-hidden="true">
               <div className="sn-seg"><button type="button" aria-pressed="true" tabIndex={-1}>je</button><button type="button" aria-pressed="false" tabIndex={-1}>u</button></div>
               <p className="sn-message" style={{ background: "var(--surface)" }}>
-                Hoi Anouk, ik zag dat Korenschoof een marketeer zoekt. Jullie site laadt op mobiel in zo’n 9 seconden, en dan haken
+                Hoi, ik zag dat Korenschoof een marketeer zoekt. Jullie site laadt op mobiel in zo’n 9 seconden, en dan haken
                 mensen af. Ik heb een korte check gemaakt met drie snelle verbeteringen. Zal ik hem sturen?
               </p>
             </div>

@@ -62,7 +62,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
       <div className="sn-head">
         <div className="sn-head__text">
           <h1 className="sn-h1">Abonnement</h1>
-          <p className="sn-sub">Je abonnement, betalingen en facturen.</p>
+          <p className="sn-sub">{(invoices ?? []).length ? "Je abonnement, betalingen en facturen." : "Je abonnement en betalen. Na je eerste betaling staan je facturen hier."}</p>
         </div>
       </div>
 
@@ -83,6 +83,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
                 <p className="sn-row__title">Proefperiode</p>
                 <p className="sn-row__sub">
                   {access.active ? `Nog ${trialDaysLeft(String(a.trial_ends_at))} dagen, tot ${formatDate(String(a.trial_ends_at))}.` : "Afgelopen. Kies een abonnement om verder te gaan."}
+                  {access.active && !a.is_tester && ` Tijdens de proefperiode gelden de aantallen van ${a.chosen_plan === "start" ? "Start" : "Freelancer"}.`}
                 </p>
               </>
             ) : current ? (

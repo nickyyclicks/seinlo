@@ -75,7 +75,8 @@ export function applyFilters(items: LeadListItem[], f: LeadFilters, userId: stri
     return true;
   });
   const by: Record<LeadSort, (a: LeadListItem, b: LeadListItem) => number> = {
-    score: (a, b) => b.score - a.score || b.shortlistedOn.localeCompare(a.shortlistedOn),
+    // Leads with a real signal first, then the rest (test report 13 December 2026).
+    score: (a, b) => Number(b.signals.length > 0) - Number(a.signals.length > 0) || b.score - a.score || b.shortlistedOn.localeCompare(a.shortlistedOn),
     recent: (a, b) => b.shortlistedOn.localeCompare(a.shortlistedOn) || b.score - a.score,
     updated: (a, b) => b.statusChangedAt.localeCompare(a.statusChangedAt),
     name: (a, b) => a.name.localeCompare(b.name, "nl"),

@@ -11,14 +11,14 @@ export const metadata = {
 const yes = <Check aria-label="Ja" />;
 const ROWS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
   ["Gebruikers", "1", "1", "5"],
-  ["Nieuwe bedrijven per week", "5", "10", "15"],
-  ["Stappenplannen van eerste contact tot deal", "3 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
-  ["Audits en voorstellen in je huisstijl", "5 per maand", "20 per maand", "Onbeperkt (redelijk gebruik)"],
-  ["AI-berichten", "10 per maand", "50 per maand", "Onbeperkt (redelijk gebruik)"],
+  ["Nieuwe bedrijven per week", "Tot 5", "Tot 10", "Tot 15"],
+  ["Stappenplannen van eerste contact tot deal", "3 per maand", "20 per maand", "Zonder limiet (redelijk gebruik)"],
+  ["Audits en voorstellen in je huisstijl", "5 per maand", "20 per maand", "Zonder limiet (redelijk gebruik)"],
+  ["AI-berichten", "10 per maand", "50 per maand", "Zonder limiet (redelijk gebruik)"],
   ["Regio", "1 provincie", "1 provincie", "Heel Nederland"],
   ["Aanbestedingen (TenderNed)", "—", "—", yes],
   ["Planning met agenda en takenlijst", yes, yes, yes],
-  ["Wekelijkse zoekronde met controle op KVK-nummer en adres", yes, yes, yes],
+  ["Wekelijkse zoekronde met controle op website en adres", yes, yes, yes],
   ["Pijplijn en wintracking", yes, yes, yes],
 ];
 
@@ -28,7 +28,7 @@ const FAQ = [
   ["Kan ik opzeggen?", "Ja, wanneer je wilt, bij Abonnement in Seinlo. Je abonnement loopt door tot het einde van de periode die je al betaalde."],
   ["Wat telt als een nieuwe lead?", "Een bedrijf dat Seinlo voor het eerst op je lijst zet, met een score, een reden en een link naar de bron."],
   ["Stuurt Seinlo berichten namens mij?", "Nee. Seinlo schrijft een voorstel, jij past het aan en verstuurt het zelf. Geen massamail en geen LinkedIn-automatisering."],
-  ["Waar komen de gegevens vandaan?", "Seinlo zoekt op het web naar bedrijfswebsites en leest daarna de website van het bedrijf zelf: KVK-nummer, adres, diensten en vacatures. Het adres wordt gecontroleerd bij het adressenregister van de overheid (PDOK). Bij elk gegeven staat de bron."],
+  ["Waar komen de gegevens vandaan?", "Seinlo zoekt op het web naar bedrijfswebsites en leest daarna de website van het bedrijf zelf: adres, KVK-nummer als dat er staat, diensten en vacatures. Het adres wordt gecontroleerd bij het adressenregister van de overheid (PDOK). Bij elk gegeven staat de bron."],
   ["Wat gebeurt er met mijn gewonnen deals?", "Die gebruikt Seinlo alleen anoniem en gebundeld om de scores te verbeteren. Niemand ziet welk bureau welke klant won."],
   ["Kan ik later overstappen naar een ander abonnement?", "Ja. Van Start naar Freelancer of Bureau kan wanneer je meer bedrijven, stappenplannen, collega’s of heel Nederland nodig hebt."],
 ];

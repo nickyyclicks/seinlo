@@ -40,7 +40,7 @@ export function LeadsTable({ rows, children }: { rows: LeadListItem[]; children:
             <tr>
               <th scope="col"><input type="checkbox" aria-label="Kies alle leads op deze pagina" checked={all} onChange={() => setPicked(all ? [] : rows.map((r) => r.id))} /></th>
               <th scope="col">Bedrijf</th>
-              <th scope="col" className="hide-s">Signaal</th>
+              <th scope="col" className="hide-s hide-m">Signaal</th>
               <th scope="col" className="hide-s">Wat Seinlo zag</th>
               <th scope="col" className="hide-s">Plaats</th>
               <th scope="col">Match</th>
@@ -54,7 +54,7 @@ export function LeadsTable({ rows, children }: { rows: LeadListItem[]; children:
               <tr key={l.id} className={picked.includes(l.id) ? "on" : undefined}>
                 <td><input type="checkbox" aria-label={`Kies ${l.name}`} checked={picked.includes(l.id)} onChange={() => toggle(l.id)} /></td>
                 <td><Link href={`/app/leads/${l.id}`} className="sn-co"><Company type={l.signals[0]} name={l.name} sub={l.website ?? l.place} /></Link></td>
-                <td className="hide-s">{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Nog geen</span>}</td>
+                <td className="hide-s hide-m">{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Past bij je profiel</span>}</td>
                 <td className="cut hide-s" title={l.reason}>{l.reason}</td>
                 <td className="hide-s">{l.place || "Onbekend"}</td>
                 <td><Dots score={l.score} /></td>

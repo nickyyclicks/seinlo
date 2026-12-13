@@ -211,13 +211,19 @@ export async function moveTask(id: string, direction: "up" | "down"): Promise<Ac
   const db = await createClient();
   const { data: task } = await db.from("tasks").select("id, lead_id").eq("id", id).eq("agency_id", agency.id).maybeSingle();
   if (!task?.lead_id) return { ok: false, message: "Deze taak bestaat niet." };
-  const { data: all } = await db.from("tasks").select("id").eq("agency_id", agency.id).eq("lead_id", task.lead_id).order("position").order("created_at");
-  const ids = ((all ?? []) as { id: string }[]).map((t) => t.id);
+  const { data: all } = await db.from("tasks").select("id, due_on").eq("agency_id", agency.id).eq("lead_id", task.lead_id).order("position").order("created_at");
+  const rows = (all ?? []) as { id: string; due_on: string | null }[];
+  const ids = rows.map((t) => t.id);
   const i = ids.indexOf(id);
   const j = direction === "up" ? i - 1 : i + 1;
   if (i < 0 || j < 0 || j >= ids.length) return { ok: true };
   [ids[i], ids[j]] = [ids[j], ids[i]];
-  await Promise.all(ids.map((tid, pos) => db.from("tasks").update({ position: pos }).eq("id", tid).eq("agency_id", agency.id)));
+  // The dates stay in their place in the order, so the plan keeps running forward in time: the two steps
+  // swap dates as well (test report 13 December 2026).
+  const dateAt = rows.map((r) => r.due_on);
+  await Promise.all(ids.map((tid, pos) => db.from("tasks").update(
+    pos === i || pos === j ? { position: pos, due_on: dateAt[pos] } : { position: pos },
+  ).eq("id", tid).eq("agency_id", agency.id)));
   refresh(task.lead_id as string);
   return { ok: true };
 }

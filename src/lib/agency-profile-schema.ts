@@ -15,6 +15,7 @@ export const ProfileSchema: z.ZodType<ProfileInput> = z
     tone: text(500),
     default_formality: z.enum(["je", "u"]),
     ideal_clients: text(2000),
+    problems_solved: text(2000),
     ideal_sectors: list(20, 60),
     sectors_only: z.boolean(),
     buyer_types: list(15, 60),

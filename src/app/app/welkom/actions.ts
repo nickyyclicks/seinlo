@@ -99,6 +99,7 @@ export async function saveProfile(input: unknown): Promise<SaveState> {
       tone: p.tone || null,
       default_formality: p.default_formality,
       ideal_clients: p.ideal_clients || null,
+      problems_solved: p.problems_solved || null,
       ideal_sectors: dedupe(p.ideal_sectors),
       sectors_only: p.sectors_only && p.ideal_sectors.length > 0,
       buyer_types: dedupe(p.buyer_types),

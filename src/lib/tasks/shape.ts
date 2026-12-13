@@ -112,7 +112,7 @@ export function monthGrid(month: string): string[] {
 
 // ---------- Deal plan from the AI ----------
 
-export type PlanStepInput = { title: string; kind: string; day: number; why: string; tip?: string | null; email?: { subject: string; body: string } | null };
+export type PlanStepInput = { title: string; kind: string; day: number; why: string; tip?: string | null; email?: { subject: string; body: string } | null; call_script?: string | null };
 export type PlanStep = { title: string; kind: TaskKind; dueOn: string; note: string; draftSubject: string | null; draftBody: string | null };
 
 const clip = (s: string | null | undefined, max: number) => (s ?? "").replace(/[ \t]+/g, " ").trim().slice(0, max);
@@ -132,7 +132,8 @@ export function planSteps(steps: PlanStepInput[], start: string): { steps: PlanS
     const email = kind === "email" && s.email && clip(s.email.body, 4000) ? s.email : null;
     const body = email ? tidyText(clip(email.body, 4000)) : null;
     if (body && PLACEHOLDER.test(body)) warnings.push(`In de e-mail bij "${clip(s.title, 80)}" staat nog een invulveld.`);
-    const note = tidyText([clip(s.why, 600), clip(s.tip, 600)].filter(Boolean).join("\n\n"));
+    const script = kind === "call" && s.call_script ? `Belscript:\n${clip(s.call_script, 1200)}` : null;
+    const note = tidyText([clip(s.why, 600), script, clip(s.tip, 600)].filter(Boolean).join("\n\n"));
     return {
       title: tidyText(clip(s.title, 200)) || kindLabel(kind),
       kind,

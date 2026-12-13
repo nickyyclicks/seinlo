@@ -194,6 +194,21 @@ function siteName(html: string): string | null {
   return null;
 }
 
+// A company name without the words around it on a site: "Alle rechten voorbehouden Moos B.V." becomes
+// "Moos B.V.", "De website van Pietersen Trading!" becomes "Pietersen Trading". A name that still reads
+// like a sentence is not used (null). Test report 13 December 2026.
+export function cleanCompanyName(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let n = raw.replace(/\s+/g, " ").trim();
+  n = n.replace(/(©|\(c\)|copyright)\s*(\d{4}\s*([-–]\s*\d{4})?)?/gi, " ");
+  n = n.replace(/\b(alle rechten voorbehouden|all rights reserved)\b[.,]?/gi, " ");
+  n = n.replace(/^(de |het )?(offici[eë]le )?(website|site|webshop|homepage) van\s+/i, "");
+  n = n.replace(/^(welkom (bij|op)|home(page)?\s*[-|:])\s*/i, "");
+  n = n.replace(/^[\s\-–|:,.]+|[\s\-–|:,!]+$/g, "").replace(/\s+/g, " ").trim();
+  if (n.length < 2 || n.length > 60 || n.split(" ").length > 6 || /[?]/.test(n)) return null;
+  return n;
+}
+
 // Reads all pages of one site. The first page is the homepage.
 export function readCompany(pages: SitePage[], fallbackName: string | null = null): CompanyReading {
   const texts = pages.map((p) => ({ url: p.url, text: textOf(p.html), html: p.html }));
@@ -230,8 +245,9 @@ export function readCompany(pages: SitePage[], fallbackName: string | null = nul
     const m = line?.match(/(?:©|\(c\)|copyright)\s*(?:\d{4}\s*[-–]?\s*(?:\d{4})?\s*)?([^|•·\n]{2,80}?(?:B\.?V\.?|N\.?V\.?|V\.?O\.?F\.?))/i);
     if (m) name = m[1].trim();
   }
-  if (!name && fallbackName) name = fallbackName.trim().slice(0, 120);
-  if (!name && home) name = decode(home.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").split(/\s[|\-–—:]\s/)[0].trim().slice(0, 120) || null;
+  name = cleanCompanyName(name);
+  if (!name && fallbackName) name = cleanCompanyName(fallbackName);
+  if (!name && home) name = cleanCompanyName(decode(home.html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "").split(/\s[|\-–—:]\s/)[0]);
 
   return { name, kvk, addresses, legalForm, oneMan, noAcquisition: noAcq ? { url: noAcq.url } : null, profile: readProfile(texts) };
 }
