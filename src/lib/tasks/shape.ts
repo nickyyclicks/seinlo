@@ -29,6 +29,7 @@ export type Task = {
   note: string | null;
   draftSubject: string | null;
   draftBody: string | null;
+  inPlanning: boolean; // false: a stappenplan step not yet put in the Planning
 };
 
 // ---------- Dates (always the Dutch calendar day, yyyy-mm-dd) ----------

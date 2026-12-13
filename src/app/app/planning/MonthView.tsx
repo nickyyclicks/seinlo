@@ -15,7 +15,7 @@ const monthName = (month: string) =>
 
 // Planning: everything to do, from deal plans and from tasks people add themselves. On the left the
 // to-do list by urgency, on the right a month calendar. Seinlo does not send or book anything.
-export function MonthView({ tasks, today, month }: { tasks: Task[]; today: string; month: string }) {
+export function MonthView({ tasks, today, month, leads }: { tasks: Task[]; today: string; month: string; leads: { id: string; name: string }[] }) {
   const open = tasks.filter((t) => !t.doneAt);
   const groups = BUCKETS.map((b) => ({ ...b, tasks: open.filter((t) => bucketOf(t.dueOn, today) === b.id) })).filter((g) => g.tasks.length);
   const recentDone = tasks.filter((t) => t.doneAt).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)).slice(0, 10);
@@ -40,7 +40,7 @@ export function MonthView({ tasks, today, month }: { tasks: Task[]; today: strin
               <ul className="sn-tasks">{g.tasks.map((t) => <TaskItem key={t.id} task={t} today={today} showLead />)}</ul>
             </div>
           ))}
-          <AddTask leadId={null} defaultDay={today} label="Taak toevoegen" />
+          <AddTask leadId={null} defaultDay={today} label="Taak toevoegen" leads={leads} />
           {recentDone.length > 0 && (
             <details className="sn-sources">
               <summary>Onlangs gedaan ({recentDone.length})</summary>

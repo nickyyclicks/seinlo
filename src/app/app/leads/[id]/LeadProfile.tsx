@@ -182,7 +182,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
           </section>
 
           <section className="sn-bx sn-deal" aria-label="Je aanpak">
-            <DealPlan leadId={lead.id} tasks={deal.tasks} plan={deal.plan} today={deal.today} allowance={deal.allowance} blocked={company.doNotContact} />
+            <DealPlan leadId={lead.id} company={company.name} tasks={deal.tasks} plan={deal.plan} today={deal.today} allowance={deal.allowance} blocked={company.doNotContact} />
           </section>
         </aside>
       </div>

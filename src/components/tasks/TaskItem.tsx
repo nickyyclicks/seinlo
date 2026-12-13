@@ -13,7 +13,7 @@ export function KindIcon({ kind }: { kind: TaskKind }) {
   return <span className={`sn-task__kind sn-task__kind--${kind}`} title={kindLabel(kind)}><Icon strokeWidth={2} aria-hidden="true" /></span>;
 }
 
-function CopyText({ text, label }: { text: string; label: string }) {
+export function CopyText({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <button type="button" className="sn-btn sn-btn--ghost sn-btn--small" disabled={!text.trim()}

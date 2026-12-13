@@ -16,13 +16,14 @@ import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { DealPlanError, writeDealPlan } from "@/lib/tasks/deal-plan";
-import { plansThisMonth } from "@/lib/tasks/load";
-import { amsterdamDay, isDay, isTaskKind } from "@/lib/tasks/shape";
+import { latestPlan, leadTasks, plansThisMonth, type PlanInfo } from "@/lib/tasks/load";
+import { amsterdamDay, isDay, isTaskKind, type Task } from "@/lib/tasks/shape";
 
 // Deal plans and tasks. Every change goes through the logged-in user's database client, so the
 // security rules decide: only the agency's own leads and tasks. Nothing here sends a message.
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
+export type PlanResult = { ok: true; message?: string; tasks: Task[]; plan: PlanInfo } | { ok: false; message: string };
 
 const Id = z.string().uuid();
 const PLANS_PER_USER_PER_DAY = 10;
@@ -33,8 +34,8 @@ function refresh(leadId?: string | null) {
   if (leadId) revalidatePath(`/app/leads/${leadId}`);
 }
 
-export async function generateDealPlan(leadId: string): Promise<ActionResult> {
-  const fail = (message: string): ActionResult => ({ ok: false, message });
+export async function generateDealPlan(leadId: string): Promise<PlanResult> {
+  const fail = (message: string): PlanResult => ({ ok: false, message });
   if (!Id.safeParse(leadId).success) return fail("Deze lead bestaat niet.");
   const { user, fullName, agency } = await getSession();
   if (!agency) return fail("Je account hoort nog niet bij een bureau.");
@@ -94,11 +95,13 @@ export async function generateDealPlan(leadId: string): Promise<ActionResult> {
   const first = ((kept?.position as number | undefined) ?? -1) + 1;
   const { error: tErr } = await db.from("tasks").insert(plan.steps.map((s, i) => ({
     agency_id: agency.id, lead_id: leadId, plan_id: saved.id, position: first + i, title: s.title, kind: s.kind, due_on: s.dueOn,
-    note: s.note || null, draft_subject: s.draftSubject, draft_body: s.draftBody, created_by: user.id,
+    note: s.note || null, draft_subject: s.draftSubject, draft_body: s.draftBody, in_planning: false, created_by: user.id,
   })));
   if (tErr) return fail("De stappen konden niet worden bewaard. Probeer het opnieuw.");
   refresh(leadId);
-  return { ok: true, message: `Stappenplan gemaakt met ${plan.steps.length} stappen.` };
+  // The new steps go straight back, so the page shows them without waiting for a reload.
+  const [tasks, info] = await Promise.all([leadTasks(db, agency.id, leadId), latestPlan(db, agency.id, leadId)]);
+  return { ok: true, message: `Stappenplan gemaakt met ${plan.steps.length} stappen.`, tasks, plan: info };
 }
 
 const Fields = z.object({
@@ -122,7 +125,8 @@ const toRow = (f: Partial<Fields>) => {
   return r;
 };
 
-export async function addTask(input: { leadId: string | null; title: string; kind: string; dueOn: string | null; note?: string | null }): Promise<ActionResult> {
+// With afterId the step goes right after that step (the plus between two steps); otherwise at the end.
+export async function addTask(input: { leadId: string | null; title: string; kind: string; dueOn: string | null; note?: string | null; afterId?: string | null }): Promise<ActionResult> {
   const parsed = Fields.pick({ title: true, kind: true, dueOn: true, note: true }).safeParse({ ...input, note: input.note ?? null });
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
   if (input.leadId && !Id.safeParse(input.leadId).success) return { ok: false, message: "Deze lead bestaat niet." };
@@ -134,6 +138,15 @@ export async function addTask(input: { leadId: string | null; title: string; kin
     const { data: last } = await db.from("tasks").select("position").eq("agency_id", agency.id).eq("lead_id", input.leadId)
       .order("position", { ascending: false }).limit(1).maybeSingle();
     position = ((last?.position as number | undefined) ?? -1) + 1;
+    if (input.afterId && (input.afterId === "start" || Id.safeParse(input.afterId).success)) {
+      const { data: all } = await db.from("tasks").select("id").eq("agency_id", agency.id).eq("lead_id", input.leadId).order("position").order("created_at");
+      const ids = ((all ?? []) as { id: string }[]).map((t) => t.id);
+      const at = input.afterId === "start" ? 0 : ids.includes(input.afterId) ? ids.indexOf(input.afterId) + 1 : -1;
+      if (at >= 0) {
+        await Promise.all(ids.map((tid, i) => db.from("tasks").update({ position: i < at ? i : i + 1 }).eq("id", tid).eq("agency_id", agency.id)));
+        position = at;
+      }
+    }
   }
   const { error } = await db.from("tasks").insert({ agency_id: agency.id, lead_id: input.leadId, position, created_by: user.id, ...toRow(parsed.data) });
   if (error) return { ok: false, message: "De taak kon niet worden bewaard." };
@@ -174,6 +187,20 @@ export async function deleteTask(id: string): Promise<ActionResult> {
   if (error || !data) return { ok: false, message: "De taak kon niet worden verwijderd." };
   refresh(data.lead_id as string | null);
   return { ok: true, message: "Taak verwijderd." };
+}
+
+// "Zet in je planning": puts the open steps of a lead (or one step) in the Planning.
+export async function putInPlanning(leadId: string, taskId?: string): Promise<ActionResult> {
+  if (!Id.safeParse(leadId).success || (taskId && !Id.safeParse(taskId).success)) return { ok: false, message: "Deze lead bestaat niet." };
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const db = await createClient();
+  let q = db.from("tasks").update({ in_planning: true }).eq("agency_id", agency.id).eq("lead_id", leadId).is("done_at", null);
+  if (taskId) q = q.eq("id", taskId);
+  const { error } = await q;
+  if (error) return { ok: false, message: "Dat lukte niet. Probeer het opnieuw." };
+  refresh(leadId);
+  return { ok: true };
 }
 
 // Moves a step of a lead one place up or down.

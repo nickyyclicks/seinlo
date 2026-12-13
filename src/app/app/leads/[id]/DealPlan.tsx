@@ -1,37 +1,58 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { ListChecks, RotateCcw, TriangleAlert } from "lucide-react";
-import { AddTask } from "@/components/tasks/AddTask";
-import { TaskItem } from "@/components/tasks/TaskItem";
-import { onDayText } from "@/lib/leads-shared";
+import { useEffect, useState } from "react";
+import { CalendarPlus, ChevronRight, ListChecks, RotateCcw, Route, TriangleAlert } from "lucide-react";
+import { DoneToast, Spinner } from "@/components/Feedback";
 import type { PlanInfo } from "@/lib/tasks/load";
 import type { Task } from "@/lib/tasks/shape";
-import { generateDealPlan } from "../../task-actions";
+import { generateDealPlan, putInPlanning } from "../../task-actions";
+import { JourneyMap } from "./Journey";
 
-// "Stappenplan": suggested steps from first contact to a signed deal, which people edit, plan, tick off
-// and add to. Making a plan counts toward the plan's monthly number; editing steps never does.
-export function DealPlan({ leadId, tasks, plan, today, allowance, blocked }: {
-  leadId: string; tasks: Task[]; plan: PlanInfo; today: string;
+// "Stappenplan": suggested steps from first contact to a signed deal. On the lead page it is a short
+// card with one button; the steps themselves open as a journey map where everything can be edited.
+export function DealPlan({ leadId, company, tasks: startTasks, plan: startPlan, today, allowance, blocked }: {
+  leadId: string; company: string; tasks: Task[]; plan: PlanInfo; today: string;
   allowance: { left: number | null; total: number | null }; blocked: boolean;
 }) {
+  const [tasks, setTasks] = useState(startTasks);
+  const [plan, setPlan] = useState(startPlan);
+  useEffect(() => setTasks(startTasks), [startTasks]);
+  useEffect(() => setPlan(startPlan), [startPlan]);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-  const [pending, start] = useTransition();
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [doneAt, setDoneAt] = useState(0);
   const doneCount = tasks.filter((t) => t.doneAt).length;
+  const waiting = tasks.filter((t) => !t.inPlanning && !t.doneAt).length;
+  const [placedAt, setPlacedAt] = useState(0);
+  const place = async () => {
+    const r = await putInPlanning(leadId);
+    if (!r.ok) return setError(r.message);
+    setTasks(tasks.map((t) => (t.doneAt ? t : { ...t, inPlanning: true })));
+    setPlacedAt(Date.now());
+  };
   const noneLeft = allowance.left !== null && allowance.left <= 0;
   const left = allowance.left === null ? "Onbeperkt stappenplannen in je abonnement." :
     `Nog ${allowance.left} van ${allowance.total} ${allowance.total === 1 ? "stappenplan" : "stappenplannen"} deze maand. Stappen aanpassen telt niet mee.`;
 
-  const make = () => {
+  // Own busy state, not the page refresh: the plan shows as soon as it is made, even while
+  // something else (such as an audit) is still loading.
+  const make = async () => {
     const openAi = tasks.some((t) => t.planId && !t.doneAt);
     if (openAi && !window.confirm("Een nieuw stappenplan vervangt de voorgestelde stappen die nog openstaan. Afgeronde stappen en stappen die je zelf hebt toegevoegd blijven staan. Doorgaan?")) return;
     setError(null);
-    setStatus(null);
-    start(async () => {
+    setBusy(true);
+    try {
       const r = await generateDealPlan(leadId);
-      if (!r.ok) setError(r.message); else setStatus(r.message ?? null);
-    });
+      if (!r.ok) return setError(r.message);
+      setTasks(r.tasks);
+      setPlan(r.plan);
+      setDoneAt(Date.now());
+    } catch {
+      setError("Het stappenplan lukte niet. Probeer het zo nog eens.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   if (blocked) {
@@ -49,23 +70,32 @@ export function DealPlan({ leadId, tasks, plan, today, allowance, blocked }: {
         <h2 id="h-deal" className="sn-section__title">Stappenplan</h2>
         {tasks.length > 0 && <span className="sn-body-s sn-muted">{doneCount} van {tasks.length} gedaan</span>}
       </div>
-      <div className="sn-card sn-stack sn-deal">
-        {!plan && tasks.length === 0 ? (
-          <div className="sn-stack sn-stack--s">
-            <p className="sn-body">
-              Seinlo stelt een stappenplan voor van het eerste contact tot een getekende opdracht, afgestemd op dit bedrijf: wanneer je mailt, belt of langsgaat, met uitgeschreven e-mails en tips voor het gesprek en het voorstel.
-            </p>
+      <div className="sn-card sn-dealbox">
+        {busy ? (
+          <p className="sn-body sn-busy" role="status"><Spinner /><span>Seinlo maakt het stappenplan. Dit duurt meestal 30 tot 60 seconden; je kunt intussen verder op deze pagina.</span></p>
+        ) : tasks.length > 0 ? (
+          <>
+            <button type="button" className="sn-dealbox__open" onClick={() => setOpen(true)}>
+              <Route aria-hidden="true" />
+              <span>Bekijk stappenplan<small>{tasks.length} stappen, van eerste contact tot opdracht</small></span>
+              <ChevronRight aria-hidden="true" />
+            </button>
+            <div className="sn-progress" aria-hidden="true"><i style={{ width: `${Math.round((doneCount / tasks.length) * 100)}%` }} /></div>
+            {waiting > 0 && (
+              <div className="sn-stack sn-stack--s">
+                <p className="sn-body-s sn-muted">{waiting === 1 ? "1 stap staat" : `${waiting} stappen staan`} nog niet in je planning.</p>
+                <div><button type="button" className="sn-pbtn sn-pbtn--ink" onClick={place}><CalendarPlus aria-hidden="true" />Zet in je planning</button></div>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <p className="sn-body">Seinlo stelt een stappenplan voor van het eerste contact tot een getekende opdracht: wanneer je mailt, belt of langsgaat, met uitgeschreven e-mails, een belscript en tips.</p>
             <p className="sn-body-s sn-muted">Je past alles zelf aan. Seinlo verstuurt niets.</p>
-          </div>
-        ) : plan?.summary ? (
-          <div className="sn-outreach__why">
-            <h3 className="sn-outreach__label">Aanpak</h3>
-            <p className="sn-body">{plan.summary}</p>
-            <p className="sn-body-s sn-muted">Voorgesteld {onDayText(plan.createdAt)}.</p>
-          </div>
-        ) : null}
+          </>
+        )}
 
-        {plan && plan.warnings.length > 0 && (
+        {plan && plan.warnings.length > 0 && !busy && (
           <div className="sn-notice sn-notice--warn" role="note">
             <TriangleAlert strokeWidth={2} aria-hidden="true" />
             <div>
@@ -74,25 +104,21 @@ export function DealPlan({ leadId, tasks, plan, today, allowance, blocked }: {
             </div>
           </div>
         )}
-
-        {tasks.length > 0 && (
-          <ol className="sn-tasks sn-tasks--plan" aria-label="Stappen">
-            {tasks.map((t, i) => <TaskItem key={t.id} task={t} today={today} move={{ first: i === 0, last: i === tasks.length - 1 }} />)}
-          </ol>
-        )}
-
         {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
-        {status && <p className="sn-notice sn-notice--ok" role="status">{status}</p>}
 
-        <div className="sn-deal__foot">
-          <AddTask leadId={leadId} defaultDay={today} />
-          <button type="button" className={`sn-btn ${plan ? "sn-btn--ghost" : "sn-btn--primary"} sn-btn--small`} onClick={make} disabled={pending || noneLeft}>
-            {plan ? <RotateCcw aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
-            {pending ? "Bezig met het plan…" : plan ? "Nieuw stappenplan" : "Maak stappenplan"}
-          </button>
-        </div>
-        <p className="sn-body-s sn-muted" aria-live="polite">{pending ? "Dit duurt meestal 30 tot 60 seconden." : left}</p>
+        {!busy && (
+          <div>
+            <button type="button" className={`sn-pbtn ${plan ? "sn-pbtn--line" : "sn-pbtn--ink"}`} onClick={make} disabled={noneLeft}>
+              {plan ? <RotateCcw aria-hidden="true" /> : <ListChecks aria-hidden="true" />}
+              {plan ? "Nieuw stappenplan" : "Maak stappenplan"}
+            </button>
+          </div>
+        )}
+        <p className="sn-body-s sn-muted">{left}</p>
       </div>
+      <DoneToast stamp={placedAt} text="De stappen staan in je planning" />
+      <DoneToast stamp={doneAt} text={`Stappenplan klaar met ${tasks.length} stappen`} />
+      <JourneyMap open={open} onClose={() => setOpen(false)} leadId={leadId} company={company} tasks={tasks} setTasks={setTasks} plan={plan} today={today} />
     </section>
   );
 }

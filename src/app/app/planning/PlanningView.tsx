@@ -68,7 +68,7 @@ export function PlanningView({ tasks, leads, today, month, week, view }: Props) 
         </div>
       </section>
 
-      {view === "month" ? <MonthView tasks={tasks} today={today} month={month} /> : <Week tasks={tasks} leads={leads} today={today} days={days} />}
+      {view === "month" ? <MonthView tasks={tasks} today={today} month={month} leads={openLeads.map((l) => ({ id: l.id, name: l.name }))} /> : <Week tasks={tasks} leads={leads} today={today} days={days} />}
     </>
   );
 }
@@ -113,7 +113,7 @@ function Week({ tasks, leads, today, days }: { tasks: Task[]; leads: LeadListIte
           </div>
         </div>
         {inWeek.length === 0 && <p className="sn-empty-row">Geen acties in deze week. Maak op de pagina van een lead een stappenplan, of zet hieronder zelf een taak in je planning.</p>}
-        <div className="sn-foot"><AddTask leadId={null} defaultDay={days.includes(today) ? today : days[0]} label="Nieuwe actie" /></div>
+        <div className="sn-foot"><AddTask leadId={null} defaultDay={days.includes(today) ? today : days[0]} label="Nieuwe actie" leads={leads.filter((l) => !["won", "lost"].includes(l.status)).map((l) => ({ id: l.id, name: l.name }))} /></div>
       </section>
     </>
   );
