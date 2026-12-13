@@ -19,7 +19,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 70,
     highlight: false,
     limits: { users: 1, leadsPerSearch: 5, trackedCompanies: 10, auditsPerMonth: 5, aiMessagesPerMonth: 10, dealPlansPerMonth: 3, tenders: false },
-    features: ["Elke week tot 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 audits en voorstellen per maand", "1 provincie"],
+    features: ["Elke week tot 5 nieuwe bedrijven", "3 stappenplannen per maand", "5 audits en voorstellen per maand", "Heel Nederland of je eigen regio"],
   },
   {
     id: "freelancer",
@@ -28,7 +28,7 @@ export const PLANS: { id: PlanId; name: string; monthly: number; yearly: number;
     yearly: 240,
     highlight: true,
     limits: { users: 1, leadsPerSearch: 10, trackedCompanies: 50, auditsPerMonth: 20, aiMessagesPerMonth: 50, dealPlansPerMonth: 20, tenders: false },
-    features: ["Elke week tot 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 audits en voorstellen per maand", "1 provincie"],
+    features: ["Elke week tot 10 nieuwe bedrijven", "20 stappenplannen per maand", "20 audits en voorstellen per maand", "Heel Nederland of je eigen regio"],
   },
   {
     id: "agency",
