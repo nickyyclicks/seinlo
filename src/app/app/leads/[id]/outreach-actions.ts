@@ -14,6 +14,7 @@ import { buildFacts, signalFactIds } from "@/lib/outreach/facts";
 import { OutreachError, writeOutreach } from "@/lib/outreach/generate";
 import { draftFromRows, MESSAGE_COLUMNS, type MessageRow, type OutreachDraft } from "@/lib/outreach/store";
 import { limitsFor } from "@/lib/plans";
+import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -28,6 +29,7 @@ export async function generateOutreach(leadId: string): Promise<GenerateResult> 
   if (!Id.safeParse(leadId).success) return fail("Deze lead bestaat niet.");
   const { user, fullName, agency } = await getSession();
   if (!agency) return fail("Je account hoort nog niet bij een bureau.");
+  if (!accessFor(agency).active) return fail(LOCKED_MESSAGE);
   if (!hasEnv("ANTHROPIC_API_KEY")) return fail("Het schrijven van berichten is nog niet ingesteld.");
 
   const db = await createClient();

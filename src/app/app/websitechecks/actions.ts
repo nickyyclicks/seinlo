@@ -13,6 +13,7 @@ import { readCompanySite } from "@/lib/discovery/site";
 import { buildFacts, type Fact } from "@/lib/outreach/facts";
 import { fitMapFor, fits } from "@/lib/scoring/fit";
 import { limitsFor } from "@/lib/plans";
+import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
@@ -34,6 +35,7 @@ export async function createAudit(input: { url?: string; leadId?: string }): Pro
   const fail = (message: string): CreateResult => ({ ok: false, message });
   const { user, agency } = await getSession();
   if (!agency) return fail("Je account hoort nog niet bij een bureau.");
+  if (!accessFor(agency).active) return fail(LOCKED_MESSAGE);
   const db = await createClient();
 
   let url = (input.url ?? "").trim();

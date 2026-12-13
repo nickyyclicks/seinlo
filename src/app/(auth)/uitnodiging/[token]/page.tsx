@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AuthHead, AuthShell } from "@/components/AuthShell";
 import { createClient } from "@/lib/supabase/server";
 import { SignUpForm } from "../../AuthForms";
 
@@ -15,33 +15,23 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const agencyName: string | undefined = invite?.[0]?.agency_name;
 
   return (
-    <main className="sn-auth">
-      <div className="sn-auth__card">
-        <Link href="/" aria-label="Seinlo, naar de homepage"><Logo /></Link>
+    <AuthShell>
         {!agencyName ? (
           <>
-            <h1 className="sn-display-l">Deze uitnodiging werkt niet meer</h1>
-            <p className="sn-body sn-muted">De link is verlopen of al gebruikt. Vraag degene die je uitnodigde om een nieuwe link.</p>
-            <Link href="/" className="sn-btn sn-btn--secondary sn-btn--block">Naar de homepage</Link>
+            <AuthHead title="Deze uitnodiging werkt niet meer" sub="De link is verlopen of al gebruikt. Vraag degene die je uitnodigde om een nieuwe link." />
+            <Link href="/" className="sn-pbtn sn-pbtn--line sn-pbtn--lg sn-pbtn--block">Naar de homepage</Link>
           </>
         ) : auth.user ? (
           <>
-            <h1 className="sn-display-l">Je bent al ingelogd</h1>
-            <p className="sn-body sn-muted">
-              Deze uitnodiging van {agencyName} is voor een nieuw account. Log uit en open de link opnieuw om je aan te melden.
-            </p>
-            <Link href="/app" className="sn-btn sn-btn--secondary sn-btn--block">Naar de app</Link>
+            <AuthHead title="Je bent al ingelogd" sub={`Deze uitnodiging van ${agencyName} is voor een nieuw account. Log uit en open de link opnieuw om je aan te melden.`} />
+            <Link href="/app" className="sn-pbtn sn-pbtn--line sn-pbtn--lg sn-pbtn--block">Naar de app</Link>
           </>
         ) : (
           <>
-            <div className="sn-stack sn-stack--s">
-              <h1 className="sn-display-l">Werk mee in Seinlo</h1>
-              <p className="sn-body sn-muted">{agencyName} nodigt je uit. Maak een account en je ziet meteen dezelfde leads.</p>
-            </div>
+            <AuthHead title="Werk mee in Seinlo" sub={`${agencyName} nodigt je uit. Maak een account en je ziet meteen dezelfde leads.`} />
             <SignUpForm plan="agency" inviteToken={token} />
           </>
         )}
-      </div>
-    </main>
+    </AuthShell>
   );
 }

@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { signOut } from "@/app/(auth)/actions";
 import Link from "next/link";
+import { BarChart3, Check, CreditCard, LayoutGrid, LogOut, Palette, PenLine, Settings, User, Users } from "lucide-react";
 import { COMPANY_SIZES, PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
 import { PLANS } from "@/lib/plans";
 import { createClient } from "@/lib/supabase/server";
@@ -11,15 +12,16 @@ import { CopyLink, CreateInviteButton } from "./TeamControls";
 import { WritingStyleForm } from "./WritingStyleForm";
 import { BrandingForm } from "./BrandingForm";
 import { SharingForm } from "./SharingForm";
+import { DeleteAccount } from "./DeleteAccount";
 
-export const metadata = { title: "Profiel | Seinlo" };
+export const metadata = { title: "Instellingen | Seinlo" };
 
 const initialsOf = (name: string) =>
   name.split(" ").filter(Boolean).map((w) => w[0]).slice(0, 2).join("").toUpperCase() || "?";
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ bureau?: string }> }) {
   const { user, fullName, role, agency } = await getSession();
-  const planName = agency ? PLANS.find((p) => p.id === agency.chosen_plan)?.name : undefined;
+  const planName = agency ? PLANS.find((p) => p.id === (agency.plan === "trial" ? agency.chosen_plan : agency.plan))?.name : undefined;
   const isOwner = role === "owner";
 
   const supabase = await createClient();
@@ -62,155 +64,163 @@ export default async function ProfilePage({ searchParams }: { searchParams: Prom
   const saved = (await searchParams).bureau === "opgeslagen";
   const sizes = COMPANY_SIZES.filter((s) => bureau.ideal_sizes.includes(s.id)).map((s) => s.label.toLowerCase());
 
+  const menu = [
+    { id: "profiel", label: "Profiel", Icon: User },
+    { id: "diensten", label: "Diensten en zoekgebied", Icon: LayoutGrid },
+    { id: "schrijfstijl", label: "Schrijfstijl", Icon: PenLine },
+    { id: "huisstijl", label: "Huisstijl", Icon: Palette },
+    { id: "team", label: "Team", Icon: Users },
+    { id: "delen", label: "Marktinzichten", Icon: BarChart3 },
+    { id: "account", label: "Account", Icon: Settings },
+  ];
+  const logo = (brandRow?.logo_data as string | null) ?? null;
+
   return (
     <>
-      <h1 className="sn-display-l">Profiel</h1>
-      <section className="sn-list">
-        <div className="sn-row">
-          <span className="sn-avatar sn-avatar--l">{initialsOf(fullName)}</span>
-          <div className="sn-row__main">
-            <p className="sn-row__title">{fullName}</p>
-            <p className="sn-row__sub">{user.email}</p>
-          </div>
+      <div className="sn-head">
+        <div className="sn-head__text">
+          <h1 className="sn-h1">Instellingen</h1>
+          <p className="sn-sub">Hoe beter Seinlo je kent, hoe beter de leads.</p>
         </div>
-        <div className="sn-row">
-          <div className="sn-row__main">
-            <p className="sn-row__title">{agency?.name ?? "Geen bureau gevonden"}</p>
-            <p className="sn-row__sub">{isOwner ? "Eigenaar" : "Teamlid"}</p>
-          </div>
+        <div className="sn-head__actions">
+          <form action={signOut}><button className="sn-pbtn sn-pbtn--line"><LogOut aria-hidden="true" />Uitloggen</button></form>
         </div>
-        {agency && (
-          <div className="sn-row">
-            <div className="sn-row__main">
-              <p className="sn-row__title">{planName}</p>
-              <p className="sn-row__sub">
-                {agency.plan === "trial"
-                  ? `Proefperiode, nog ${trialDaysLeft(agency.trial_ends_at)} dagen (tot ${formatDate(agency.trial_ends_at)})`
-                  : "Actief abonnement"}
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
+      </div>
 
-      {agency && (
-        <section className="sn-stack">
-          <div className="sn-section">
-            <h2 className="sn-section__title">Bureauprofiel</h2>
-            <Link href="/app/welkom" className="sn-btn sn-btn--ghost sn-btn--small">{bureau.onboarded_at ? "Bewerken" : "Invullen"}</Link>
-          </div>
-          {saved && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen.</p>}
-          {bureau.onboarded_at ? (
-            <dl className="sn-list sn-profile-facts">
-              <div className="sn-row"><dt className="sn-row__sub">Diensten</dt><dd className="sn-row__title">{bureau.services.join(", ")}</dd></div>
-              <div className="sn-row"><dt className="sn-row__sub">Doelgroep</dt><dd className="sn-row__title">{bureau.target_audience}</dd></div>
-              {bureau.buyer_types.length > 0 && (
-                <div className="sn-row"><dt className="sn-row__sub">Soorten klanten</dt><dd className="sn-row__title">{bureau.buyer_types.join(", ")}</dd></div>
-              )}
-              {(bureau.ideal_sectors.length > 0 || sizes.length > 0) && (
-                <div className="sn-row"><dt className="sn-row__sub">Ideale klant</dt><dd className="sn-row__title">{[bureau.ideal_sectors.join(", ") + (bureau.sectors_only && bureau.ideal_sectors.length ? " (alleen deze sectoren)" : ""), sizes.join(", ")].filter(Boolean).join("; ")}</dd></div>
-              )}
-              <div className="sn-row"><dt className="sn-row__sub">Werkgebied</dt><dd className="sn-row__title">{bureau.whole_country ? "Heel Nederland" : bureau.provinces.join(", ")}</dd></div>
-            </dl>
-          ) : (
-            <p className="sn-body-s sn-muted">Nog niet ingevuld. Seinlo heeft dit nodig om leads voor je te zoeken.</p>
-          )}
-        </section>
-      )}
+      <div className="sn-settings">
+        <nav className="sn-bx sn-setmenu" aria-label="Instellingen">
+          {menu.map(({ id, label, Icon }) => <a key={id} href={`#${id}`}><Icon aria-hidden="true" />{label}</a>)}
+          {isOwner && <Link href="/app/abonnement"><CreditCard aria-hidden="true" />Abonnement</Link>}
+        </nav>
 
-      {agency && (
-        <section className="sn-stack sn-stack--s" aria-labelledby="h-style">
-          <div className="sn-section">
-            <h2 id="h-style" className="sn-section__title">Schrijfstijl</h2>
-          </div>
-          <p className="sn-body-s sn-muted">Seinlo schrijft eerste berichten in jouw stijl. Hoe meer je hier invult, hoe meer ze klinken alsof je ze zelf schreef.</p>
-          <WritingStyleForm tone={bureau.tone} sample={(styleRow?.writing_sample as string | null) ?? ""} formality={bureau.default_formality} />
-        </section>
-      )}
-
-      {agency && (
-        <section className="sn-stack sn-stack--s" aria-labelledby="h-brand">
-          <div className="sn-section">
-            <h2 id="h-brand" className="sn-section__title">Huisstijl voor voorstellen</h2>
-          </div>
-          <p className="sn-body-s sn-muted">Je audits en voorstellen verschijnen in je eigen logo en kleur, met je contactgegevens eronder.</p>
-          <BrandingForm
-            color={(brandRow?.brand_color as string | null) ?? null}
-            logo={(brandRow?.logo_data as string | null) ?? null}
-            email={(brandRow?.contact_email as string | null) ?? ""}
-            phone={(brandRow?.contact_phone as string | null) ?? ""}
-            website={bureau.website}
-            agencyName={agency.name}
-          />
-        </section>
-      )}
-
-      {agency && (
-        <section className="sn-stack sn-stack--s" aria-labelledby="h-insights">
-          <div className="sn-section">
-            <h2 id="h-insights" className="sn-section__title">Anonieme marktinzichten</h2>
-          </div>
-          <SharingForm share={brandRow?.share_insights !== false} />
-        </section>
-      )}
-
-      {agency && (
-        <section className="sn-stack">
-          <div className="sn-section">
-            <h2 className="sn-section__title">Team</h2>
-            <span className="sn-body-s sn-muted">{seatsUsed} van {limit} {limit === 1 ? "plek" : "plekken"}</span>
-          </div>
-          <div className="sn-list">
-            {(members ?? []).map((m) => {
-              const name = nameOf.get(m.user_id as string) ?? "Collega";
-              return (
-                <div key={m.user_id as string} className="sn-row">
-                  <span className="sn-avatar">{initialsOf(name)}</span>
-                  <div className="sn-row__main">
-                    <p className="sn-row__title">{m.user_id === user.id ? `${name} (jij)` : name}</p>
-                    <p className="sn-row__sub">{m.role === "owner" ? "Eigenaar" : "Teamlid"}</p>
-                  </div>
-                  {isOwner && m.role === "member" && (
-                    <form action={removeMember}>
-                      <input type="hidden" name="user_id" value={m.user_id as string} />
-                      <button className="sn-btn sn-btn--ghost sn-btn--small">Verwijder</button>
-                    </form>
-                  )}
+        <div className="sn-col">
+          <section id="profiel" className="sn-bx sn-settings__sec" aria-labelledby="h-profiel">
+            <div className="sn-bx__head">
+              <div className="sn-hz" style={{ gap: 16 }}>
+                <span className="sn-mono sn-mono--l g-mix" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {logo ? <img src={logo} alt="" /> : <span>{initialsOf(agency?.name ?? fullName)}</span>}
+                </span>
+                <div>
+                  <h2 id="h-profiel" className="sn-bx__title">{agency?.name ?? "Geen bureau gevonden"}</h2>
+                  <p className="sn-sub">{isOwner ? "Eigenaar" : "Teamlid"}{bureau.services[0] ? `, ${bureau.services.slice(0, 2).join(" en ").toLowerCase()}` : ""}</p>
                 </div>
-              );
-            })}
-            {(invites ?? []).map((inv) => (
-              <div key={inv.id} className="sn-row">
-                <span className="sn-avatar">?</span>
-                <div className="sn-row__main">
-                  <p className="sn-row__title">Open uitnodiging</p>
-                  <p className="sn-row__sub">Geldig tot {formatDate(inv.expires_at)}</p>
-                </div>
-                <CopyLink url={`${origin}/uitnodiging/${inv.token}`} />
-                <form action={revokeInvite}>
-                  <input type="hidden" name="id" value={inv.id} />
-                  <button className="sn-btn sn-btn--ghost sn-btn--small">Intrekken</button>
-                </form>
               </div>
-            ))}
-          </div>
-          {isOwner &&
-            (limit > 1 ? (
-              <>
-                <CreateInviteButton disabled={seatsUsed >= limit} />
-                <p className="sn-body-s sn-muted">
-                  Stuur de link zelf naar je collega. Een link werkt één keer en blijft 7 dagen geldig.
-                </p>
-              </>
-            ) : (
-              <p className="sn-body-s sn-muted">Met Freelancer werk je alleen. Met Bureau kun je 4 collega’s uitnodigen.</p>
-            ))}
-        </section>
-      )}
+            </div>
+            <dl className="sn-facts sn-facts--left">
+              <dt>Je naam</dt><dd>{fullName}</dd>
+              <dt>E-mail</dt><dd>{user.email}</dd>
+              {bureau.website && <><dt>Website</dt><dd>{bureau.website}</dd></>}
+              {agency && <><dt>Abonnement</dt><dd>{agency.is_tester ? "Testaccount" : agency.plan === "trial" ? `${planName ?? "Proef"}: proefperiode, nog ${trialDaysLeft(agency.trial_ends_at)} dagen (tot ${formatDate(agency.trial_ends_at)})` : `${planName}`}{isOwner && <> <Link href="/app/abonnement" className="sn-link">Beheer</Link></>}</dd></>}
+            </dl>
+          </section>
 
-      <form action={signOut}>
-        <button className="sn-btn sn-btn--secondary">Uitloggen</button>
-      </form>
+          {agency && (
+            <section id="diensten" className="sn-bx sn-settings__sec" aria-labelledby="h-diensten">
+              <div className="sn-bx__head">
+                <h2 id="h-diensten" className="sn-bx__title">Diensten en zoekgebied</h2>
+                <Link href="/app/welkom" className="sn-pbtn sn-pbtn--line">{bureau.onboarded_at ? "Aanpassen" : "Invullen"}</Link>
+              </div>
+              {saved && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen.</p>}
+              {bureau.onboarded_at ? (
+                <div className="sn-stack">
+                  <div className="sn-stack sn-stack--s">
+                    <p className="sn-lab">Wat bied je aan?</p>
+                    <p className="sn-body-s sn-muted">Seinlo zoekt bedrijven die hier nu baat bij hebben.</p>
+                    <div className="sn-chips">{bureau.services.map((x) => <span key={x} className="sn-chipx on"><Check aria-hidden="true" />{x}</span>)}</div>
+                  </div>
+                  <div className="sn-stack sn-stack--s">
+                    <p className="sn-lab">Waar zoek je?</p>
+                    <div className="sn-chips">{(bureau.whole_country ? ["Heel Nederland"] : bureau.provinces).map((x) => <span key={x} className="sn-chipx on">{x}</span>)}</div>
+                  </div>
+                  <dl className="sn-facts sn-facts--left">
+                    <dt>Doelgroep</dt><dd>{bureau.target_audience}</dd>
+                    {bureau.buyer_types.length > 0 && <><dt>Soorten klanten</dt><dd>{bureau.buyer_types.join(", ")}</dd></>}
+                    {(bureau.ideal_sectors.length > 0 || sizes.length > 0) && <><dt>Ideale klant</dt><dd>{[bureau.ideal_sectors.join(", ") + (bureau.sectors_only && bureau.ideal_sectors.length ? " (alleen deze sectoren)" : ""), sizes.join(", ")].filter(Boolean).join("; ")}</dd></>}
+                  </dl>
+                </div>
+              ) : (
+                <p className="sn-body-s sn-muted">Nog niet ingevuld. Seinlo heeft dit nodig om leads voor je te zoeken.</p>
+              )}
+            </section>
+          )}
+
+          {agency && (
+            <section id="schrijfstijl" className="sn-bx sn-settings__sec" aria-labelledby="h-style">
+              <div className="sn-bx__head"><h2 id="h-style" className="sn-bx__title">Schrijfstijl</h2></div>
+              <p className="sn-body-s sn-muted">Seinlo schrijft eerste berichten in jouw stijl. Hoe meer je hier invult, hoe meer ze klinken alsof je ze zelf schreef.</p>
+              <WritingStyleForm tone={bureau.tone} sample={(styleRow?.writing_sample as string | null) ?? ""} formality={bureau.default_formality} />
+            </section>
+          )}
+
+          {agency && (
+            <section id="huisstijl" className="sn-bx sn-settings__sec" aria-labelledby="h-brand">
+              <div className="sn-bx__head"><h2 id="h-brand" className="sn-bx__title">Huisstijl voor audits</h2></div>
+              <p className="sn-body-s sn-muted">Je audits en voorstellen verschijnen in je eigen logo en kleur, met je contactgegevens eronder.</p>
+              <BrandingForm color={(brandRow?.brand_color as string | null) ?? null} logo={logo}
+                email={(brandRow?.contact_email as string | null) ?? ""} phone={(brandRow?.contact_phone as string | null) ?? ""}
+                website={bureau.website} agencyName={agency.name} />
+            </section>
+          )}
+
+          {agency && (
+            <section id="team" className="sn-bx sn-settings__sec" aria-labelledby="h-team">
+              <div className="sn-bx__head">
+                <h2 id="h-team" className="sn-bx__title">Team</h2>
+                <span className="sn-count">{seatsUsed} van {limit} {limit === 1 ? "plek" : "plekken"}</span>
+              </div>
+              <ul className="sn-agenda">
+                {(members ?? []).map((m) => {
+                  const name = nameOf.get(m.user_id as string) ?? "Collega";
+                  return (
+                    <li key={m.user_id as string} className="sn-wonrow">
+                      <span className="sn-me" aria-hidden="true">{initialsOf(name)}</span>
+                      <span className="sn-wonrow__m"><b>{m.user_id === user.id ? `${name} (jij)` : name}</b><small>{m.role === "owner" ? "Eigenaar" : "Teamlid"}</small></span>
+                      {isOwner && m.role === "member" && (
+                        <form action={removeMember}>
+                          <input type="hidden" name="user_id" value={m.user_id as string} />
+                          <button className="sn-pbtn sn-pbtn--line">Verwijder</button>
+                        </form>
+                      )}
+                    </li>
+                  );
+                })}
+                {(invites ?? []).map((inv) => (
+                  <li key={inv.id} className="sn-wonrow">
+                    <span className="sn-me" aria-hidden="true">?</span>
+                    <span className="sn-wonrow__m"><b>Open uitnodiging</b><small>Geldig tot {formatDate(inv.expires_at)}</small></span>
+                    <CopyLink url={`${origin}/uitnodiging/${inv.token}`} />
+                    <form action={revokeInvite}>
+                      <input type="hidden" name="id" value={inv.id} />
+                      <button className="sn-pbtn sn-pbtn--line">Intrekken</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+              {isOwner && (limit > 1 ? (
+                <div className="sn-stack sn-stack--s">
+                  <CreateInviteButton disabled={seatsUsed >= limit} />
+                  <p className="sn-body-s sn-muted">Stuur de link zelf naar je collega. Een link werkt één keer en blijft 7 dagen geldig.</p>
+                </div>
+              ) : (
+                <p className="sn-body-s sn-muted">Met Freelancer werk je alleen. Met Bureau kun je 4 collega’s uitnodigen.</p>
+              ))}
+            </section>
+          )}
+
+          {agency && (
+            <section id="delen" className="sn-bx sn-settings__sec" aria-labelledby="h-insights">
+              <div className="sn-bx__head"><h2 id="h-insights" className="sn-bx__title">Anonieme marktinzichten</h2></div>
+              <SharingForm share={brandRow?.share_insights !== false} />
+            </section>
+          )}
+
+          <section id="account" className="sn-bx sn-settings__sec" aria-labelledby="h-delete">
+            <div className="sn-bx__head"><h2 id="h-delete" className="sn-bx__title">Account verwijderen</h2></div>
+            <DeleteAccount owner={isOwner} agencyName={agency?.name ?? ""} />
+          </section>
+        </div>
+      </div>
     </>
   );
 }

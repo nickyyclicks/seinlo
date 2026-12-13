@@ -41,6 +41,9 @@
     "../src/lib/brief/pain.ts",
     "../src/lib/scoring/fit.ts",
     "../src/lib/audit/proposal.ts",
-    "../src/lib/agency-profile.ts"
+    "../src/lib/agency-profile.ts",
+    "../src/lib/access.ts",
+    "../src/lib/billing.ts",
+    "../src/lib/company.ts"
   ]
 }

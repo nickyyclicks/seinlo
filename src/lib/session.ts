@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { PlanId } from "@/lib/plans";
 
-export type Agency = { id: string; name: string; plan: "trial" | PlanId; chosen_plan: PlanId; trial_ends_at: string };
+export type Agency = {
+  id: string; name: string; plan: "trial" | PlanId; chosen_plan: PlanId; trial_ends_at: string;
+  paid_until: string | null; is_tester: boolean; subscription_status: "none" | "active" | "cancelled" | "past_due";
+  billing_interval: "month" | "year" | null;
+};
 
 // The logged-in user, their profile and their agency. Sends logged-out visitors to /inloggen.
 export const getSession = cache(async () => {
@@ -15,7 +19,7 @@ export const getSession = cache(async () => {
     supabase.from("profiles").select("full_name").eq("id", auth.user.id).maybeSingle(),
     supabase
       .from("agency_members")
-      .select("role, agencies (id, name, plan, chosen_plan, trial_ends_at)")
+      .select("role, agencies (id, name, plan, chosen_plan, trial_ends_at, paid_until, is_tester, subscription_status, billing_interval)")
       .eq("user_id", auth.user.id)
       .limit(1)
       .maybeSingle(),

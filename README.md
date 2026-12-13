@@ -148,7 +148,7 @@ Storage: `lead_outcomes` is written by the database whenever a lead becomes won 
 | 9 | Win intelligence: won/lost with reasons, revenue, feedback reasons, own conversion, anonymous shared insights with data thresholds | Done (rules and calculations tested; insights appear once real outcomes come in) |
 | 10 | No KVK dependency: PDOK places, website facts, sources per fact, KVK data removed or replaced | Done |
 | 11 | Weekly live search with Claude Haiku: companies proven by their own website (KVK number, PDOK-checked address, no one-person business), "Controleer website opnieuw", OpenStreetMap removed | Done (migration still to be run in Supabase; search not yet tried with the real API) |
-| later | Billing with Mollie | |
+| 13 | Launch basics: wachtwoord vergeten, trial lock, account verwijderen, privacy/voorwaarden/verwerkersovereenkomst, Mollie subscriptions with invoices | Done (Mollie still to be tried with a test key) |
 | later | Morning email, hiring and growth signals | |
 
 ## Phase 12: plans, company profile, deal plans and Planning
@@ -168,3 +168,15 @@ Database: `20261220000000_plan_start.sql` (adds the Start plan; its own file bec
 **Leads by who buys the work.** The agency profile has "Soorten bedrijven die je diensten kopen" (`buyer_types`, suggested by the website analysis, e.g. trouwlocaties for a photographer) and a switch "Alleen bedrijven uit deze sectoren" (`sectors_only`). The web search looks for those kinds of businesses and says per company which kind it is and why it may need the agency; that alone makes a company a lead (`BuyerMatch` in `score.ts`), signals add to it. With `sectors_only`, companies from other recognised sectors are left out. Each new lead gets 2 or 3 suggested pain points (`src/lib/ai/pain-points.ts`, Claude Haiku, from the pages already read), shown as "Mogelijke pijnpunten" and given to first messages as suggestions (P facts) that must be phrased as a question. Database: `20261220000300_buyer_types.sql`.
 
 **Only what the agency itself can solve.** Claude Haiku judges once per list of services which kinds of signal fit the agency (`src/lib/ai/signal-fit.ts`, stored as `agency_profiles.signal_fit`; judged again when the services change, and then all leads are scored again with `rescoreLeads`). Signals that do not fit are not scored, not shown on lead pages or lists, and never go into messages, deal plans or proposals (`src/lib/scoring/fit.ts`). Services Seinlo does not recognise and that have no AI judgement yet count as not fitting. Pain points name the agency service that solves them; others are dropped. Database: `20261220000400_signal_fit.sql`.
+
+## Phase 13: launch basics
+
+**Wachtwoord vergeten** (`/wachtwoord-vergeten`, `/nieuw-wachtwoord`): Supabase sends a reset link to `/auth/confirm?next=/nieuw-wachtwoord`. The answer is the same whether or not the address has an account.
+
+**End of the trial** (`src/lib/access.ts`): after the trial, or 3 days after the paid period ends, the app shows "Je proefperiode is afgelopen" and the parts that cost money (search, messages, deal plans, audits, profiles) refuse. Abonnement and Profiel stay open; data stays. Test accounts always work. The middleware passes the page path to the layout in `x-seinlo-path`.
+
+**Account verwijderen** (Profiel): the owner deletes the agency with everything and the team's logins, after stopping the Mollie subscription; a member deletes only their own login. Invoices stay 7 years without the link to the agency.
+
+**Legal pages**: `/privacy`, `/voorwaarden`, `/verwerkersovereenkomst`, linked in the footer and at sign-up. Company details come from `src/lib/company.ts` (fill in before launch).
+
+**Payments** (`/app/abonnement`): prices in `plans.ts` are without btw. The company uses the KOR, so no btw is added; setting `KOR = false` in `src/lib/company.ts` adds 21% again. The owner fills in billing details, pays the first period at Mollie (`sequenceType: first`), then a Mollie subscription charges every month or year. Mollie calls `/api/mollie/webhook`; the payment is always looked up at Mollie itself (`src/lib/billing-server/process.ts`) and handled once. Coming back from Mollie also checks the payment, so it works locally without a webhook. Each paid payment gets an invoice number (SEI-2026-0001) and a printable invoice. Changing plan changes the subscription amount from the next payment; cancelling keeps access until the paid period ends. Database: `20261220000600_billing.sql`.

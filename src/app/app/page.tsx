@@ -7,11 +7,11 @@ import { pipelineCounts, searchLeads } from "@/lib/dashboard";
 import { searchState, type SearchState } from "@/lib/discovery/status";
 import { limitsFor, planById } from "@/lib/plans";
 import { agencyTasks } from "@/lib/tasks/load";
-import { amsterdamDay } from "@/lib/tasks/shape";
+import { addDays, amsterdamDay, weekStart } from "@/lib/tasks/shape";
 import { TodayView } from "./TodayView";
 
 
-export default async function TodayPage({ searchParams }: { searchParams: Promise<{ welkom?: string }> }) {
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ welkom?: string; wachtwoord?: string }> }) {
   const { fullName, agency } = await getSession();
   const firstName = fullName.includes("@") ? "" : fullName.split(" ")[0];
 
@@ -22,7 +22,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : { data: null };
   const profile = profileFromRow(data as Record<string, unknown> | null);
   if (agency && !profile.onboarded_at) redirect("/app/welkom");
-  const justOnboarded = (await searchParams).welkom === "1";
+  const params = await searchParams;
+  const justOnboarded = params.welkom === "1";
+  const newPassword = params.wachtwoord === "nieuw";
   const { greeting, date } = now();
 
   const search: SearchState = agency
@@ -30,15 +32,18 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : { running: false, lastFound: null, lastProblem: null, nextAt: null, triesLeft: 0, tester: false };
   const [leads, pipeline] = agency
     ? await Promise.all([searchLeads(supabase, agency.id, search.lastFound?.id ?? null), pipelineCounts(supabase, agency.id)])
-    : [[], { new: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0 }];
+    : [[], { new: 0, saved: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0 }];
   const perSearch = agency ? limitsFor(agency).leadsPerSearch : planById("freelancer").limits.leadsPerSearch;
   // Open tasks for today and overdue ones, from deal plans and the Planning page.
   const today = amsterdamDay();
-  const due = agency ? (await agencyTasks(supabase, agency.id).catch(() => [])).filter((t) => !t.doneAt && t.dueOn && t.dueOn <= today) : [];
-  const todo = { tasks: due.slice(0, 5), more: Math.max(0, due.length - 5), today };
+  // This week: open tasks up to Sunday, overdue ones first.
+  const weekEnd = addDays(weekStart(today), 6);
+  const due = agency ? (await agencyTasks(supabase, agency.id).catch(() => [])).filter((t) => !t.doneAt && t.dueOn && t.dueOn <= weekEnd) : [];
+  due.sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
+  const todo = { tasks: due.slice(0, 6), more: Math.max(0, due.length - 6), today };
   const region = profile.whole_country ? "heel Nederland" : joinNl(profile.provinces);
 
-  return <TodayView {...{ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch, todo }} />;
+  return <TodayView {...{ date, greeting, firstName, justOnboarded, newPassword, leads, pipeline, region, profile, search, perSearch, todo }} />;
 }
 
 function now() {

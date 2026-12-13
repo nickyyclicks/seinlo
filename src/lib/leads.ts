@@ -14,12 +14,12 @@ import type { DetailSignal, EvidenceLink, FieldChange, LeadEvent, FeedbackReason
 const SHOWN: SignalType[] = ["job", "speed", "seo", "grow", "tender", "video", "social"];
 const MAX_LEADS = 2000;
 
-type CompanyCols = { id: string; name: string; municipality: string | null; city: string | null };
+type CompanyCols = { id: string; name: string; municipality: string | null; city: string | null; website_domain: string | null };
 
 export async function listLeads(db: SupabaseClient, agencyId: string): Promise<LeadListItem[]> {
   const { data, error } = await db
     .from("leads")
-    .select("id, company_id, score, reason, status, signal_ids, shortlisted_on, status_changed_at, assigned_to, deal_value_cents, company:companies(id, name, municipality, city)")
+    .select("id, company_id, score, reason, status, signal_ids, shortlisted_on, status_changed_at, assigned_to, deal_value_cents, company:companies(id, name, municipality, city, website_domain)")
     .eq("agency_id", agencyId)
     .order("score", { ascending: false })
     .limit(MAX_LEADS);
@@ -37,6 +37,7 @@ export async function listLeads(db: SupabaseClient, agencyId: string): Promise<L
     status: r.status,
     name: r.company!.name,
     place: r.company!.municipality ?? r.company!.city ?? "",
+    website: r.company!.website_domain ?? null,
     signals: [...new Set(r.signal_ids.map((id) => types.get(id)).filter((t): t is SignalType => !!t && SHOWN.includes(t) && fits(fitMap, t)))],
     shortlistedOn: r.shortlisted_on,
     statusChangedAt: r.status_changed_at,

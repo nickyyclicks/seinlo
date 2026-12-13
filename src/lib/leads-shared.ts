@@ -3,12 +3,14 @@
 
 import type { SignalType } from "@/components/SignalBadge";
 
-export const STATUSES = ["new", "contacted", "meeting", "won", "lost"] as const;
+export const STATUSES = ["new", "saved", "contacted", "meeting", "won", "lost"] as const;
 export type LeadStatus = (typeof STATUSES)[number];
 
-export const STATUS_LABELS: Record<LeadStatus, string> = { new: "Nieuw", contacted: "Benaderd", meeting: "Gesprek", won: "Gewonnen", lost: "Verloren" };
+export const STATUS_LABELS: Record<LeadStatus, string> = { new: "Nieuw", saved: "Bewaard", contacted: "Benaderd", meeting: "Gesprek", won: "Gewonnen", lost: "Verloren" };
+// Pill colour per step (version 4 design).
+export const STATUS_PILLS: Record<LeadStatus, string> = { new: "sn-st sn-st--blue", saved: "sn-st sn-st--peach", contacted: "sn-st sn-st--sun", meeting: "sn-st sn-st--rose", won: "sn-st sn-st--mint", lost: "sn-st sn-st--grey" };
 // Dot colour per step, same as the pipeline tiles on Vandaag.
-export const STATUS_DOTS: Record<LeadStatus, string> = { new: "sn-dot", contacted: "sn-dot sn-dot--sun", meeting: "sn-dot sn-dot--rose", won: "sn-dot sn-dot--mint", lost: "sn-dot sn-dot--muted" };
+export const STATUS_DOTS: Record<LeadStatus, string> = { new: "sn-dot", saved: "sn-dot sn-dot--beacon", contacted: "sn-dot sn-dot--sun", meeting: "sn-dot sn-dot--rose", won: "sn-dot sn-dot--mint", lost: "sn-dot sn-dot--muted" };
 
 export type LeadListItem = {
   id: string;
@@ -18,6 +20,7 @@ export type LeadListItem = {
   status: LeadStatus;
   name: string;
   place: string;
+  website?: string | null;
   signals: SignalType[];
   shortlistedOn: string;
   statusChangedAt: string;

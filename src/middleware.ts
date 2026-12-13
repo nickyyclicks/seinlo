@@ -4,6 +4,8 @@ import { supabaseEnv } from "@/lib/supabase/env";
 
 // Keeps the login session fresh and keeps logged-out visitors out of /app.
 export async function middleware(request: NextRequest) {
+  // The app layout reads this to know which page is open (to keep Abonnement reachable after the trial).
+  request.headers.set("x-seinlo-path", request.nextUrl.pathname);
   let response = NextResponse.next({ request });
   const env = supabaseEnv();
   if (!env) return response;

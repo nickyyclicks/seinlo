@@ -1,6 +1,7 @@
 import { Check, Plus } from "lucide-react";
 import { Pricing } from "@/components/Pricing";
 import { CtaBlock } from "@/components/CtaBlock";
+import { VAT_SENTENCE } from "@/lib/company";
 
 export const metadata = {
   title: "Prijzen | Seinlo",
@@ -23,7 +24,8 @@ const ROWS: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
 
 const FAQ = [
   ["Moet ik een creditcard invullen voor de proefperiode?", "Nee. Je probeert Seinlo 14 dagen gratis zonder betaalgegevens. Daarna kies je zelf of je doorgaat."],
-  ["Hoe betaal ik?", "Met iDEAL of creditcard, via Mollie. Kies je voor een jaar, dan krijg je 2 maanden cadeau."],
+  ["Hoe betaal ik?", `Met iDEAL of creditcard, via Mollie. Daarna schrijven we elke maand of elk jaar automatisch af.${VAT_SENTENCE ? ` ${VAT_SENTENCE}` : ""} Kies je voor een jaar, dan krijg je 2 maanden cadeau.`],
+  ["Kan ik opzeggen?", "Ja, wanneer je wilt, bij Abonnement in Seinlo. Je abonnement loopt door tot het einde van de periode die je al betaalde."],
   ["Wat telt als een nieuwe lead?", "Een bedrijf dat Seinlo voor het eerst op je lijst zet, met een score, een reden en een link naar de bron."],
   ["Stuurt Seinlo berichten namens mij?", "Nee. Seinlo schrijft een voorstel, jij past het aan en verstuurt het zelf. Geen massamail en geen LinkedIn-automatisering."],
   ["Waar komen de gegevens vandaan?", "Seinlo zoekt op het web naar bedrijfswebsites en leest daarna de website van het bedrijf zelf: KVK-nummer, adres, diensten en vacatures. Het adres wordt gecontroleerd bij het adressenregister van de overheid (PDOK). Bij elk gegeven staat de bron."],

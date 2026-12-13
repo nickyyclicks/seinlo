@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { toPlanId } from "@/lib/plans";
+import { originFromHeaders } from "@/lib/url";
 
 export type FormState = { error?: string; sent?: boolean; email?: string };
 
@@ -55,6 +56,52 @@ export async function signUp(_: FormState, fd: FormData): Promise<FormState> {
   }
   if (data.session) redirect("/app");
   return { sent: true, email };
+}
+
+// "Ga verder met Google": Supabase sends the visitor to Google and back to /auth/confirm.
+// A new Google user gets an agency automatically (database trigger) and lands on the welcome steps.
+export async function signInWithGoogle() {
+  const origin = originFromHeaders(await headers());
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: `${origin}/auth/confirm?via=google`, queryParams: { prompt: "select_account" } },
+  });
+  if (error || !data.url) redirect("/inloggen?fout=google");
+  redirect(data.url);
+}
+
+// Sends the reset link. The answer is the same whether or not the address has an account,
+// so nobody can use this form to find out who uses Seinlo.
+export async function requestPasswordReset(_: FormState, fd: FormData): Promise<FormState> {
+  const email = text(fd, "email");
+  if (!email || !email.includes("@")) return { error: "Vul je e-mailadres in.", email };
+  const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${origin}/auth/confirm?next=/nieuw-wachtwoord`,
+  });
+  if (error?.code === "over_email_send_rate_limit" || error?.status === 429) {
+    return { error: "Er zijn net te veel mails verstuurd. Probeer het over een uur nog eens.", email };
+  }
+  return { sent: true, email };
+}
+
+export async function setNewPassword(_: FormState, fd: FormData): Promise<FormState> {
+  const password = String(fd.get("password") ?? "");
+  const again = String(fd.get("password_again") ?? "");
+  if (password.length < 8) return { error: "Kies een wachtwoord van minstens 8 tekens." };
+  if (password !== again) return { error: "De twee wachtwoorden zijn niet hetzelfde." };
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user) return { error: "Je link is verlopen. Vraag een nieuwe aan via Wachtwoord vergeten." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) {
+    if (error.code === "same_password") return { error: "Dit is je oude wachtwoord. Kies een nieuw wachtwoord." };
+    if (error.code === "weak_password") return { error: "Dit wachtwoord is te zwak. Kies een langer wachtwoord." };
+    return { error: "Opslaan lukte niet. Probeer het zo nog eens." };
+  }
+  redirect("/app?wachtwoord=nieuw");
 }
 
 export async function signOut() {

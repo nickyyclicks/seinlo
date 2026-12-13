@@ -12,12 +12,13 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   if (!agency) redirect("/app");
   const params = await searchParams;
   const filters = parseFilters(params);
-  const limit = Math.min(2000, Math.max(PAGE_SIZE, Number(params.toon) || PAGE_SIZE));
   const db = await createClient();
   const [all, { count }] = await Promise.all([
     listLeads(db, agency.id),
     db.from("agency_members").select("user_id", { count: "exact", head: true }).eq("agency_id", agency.id),
   ]);
   const shown = applyFilters(all, filters, user?.id ?? null);
-  return <LeadsView all={all} shown={shown} filters={filters} limit={limit} team={(count ?? 1) > 1} />;
+  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const page = Math.min(pages, Math.max(1, Number(params.pagina) || 1));
+  return <LeadsView all={all} shown={shown} filters={filters} page={page} team={(count ?? 1) > 1} />;
 }

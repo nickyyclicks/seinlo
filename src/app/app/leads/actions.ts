@@ -21,7 +21,7 @@ async function update(leadId: string, values: Record<string, unknown>): Promise<
   const { data, error } = await db.from("leads").update(values).eq("id", leadId).eq("agency_id", agency.id).select("id");
   if (error) return { ok: false, message: error.message.includes("hoort niet bij dit bureau") ? "Deze persoon hoort niet bij je bureau." : "Opslaan lukte niet. Probeer het zo nog eens." };
   if (!data?.length) return { ok: false, message: "Deze lead bestaat niet (meer)." };
-  for (const p of ["/app", "/app/leads", "/app/pijplijn", "/app/resultaten", `/app/leads/${leadId}`]) revalidatePath(p);
+  for (const p of ["/app", "/app/leads", "/app/planning", "/app/resultaten", `/app/leads/${leadId}`]) revalidatePath(p);
   return { ok: true };
 }
 
@@ -54,4 +54,19 @@ export async function assignLead(leadId: string, userId: string | null): Promise
 export async function saveLostReason(leadId: string, reason: LostReason | null): Promise<ActionResult> {
   if (reason !== null && !Object.hasOwn(LOST_REASONS, reason)) return { ok: false, message: "Onbekende reden." };
   return update(leadId, { lost_reason: reason });
+}
+
+// The bookmark button: saves a new lead ("Bewaard") or puts a saved lead back to Nieuw.
+// Leads further along the pipeline are left alone.
+export async function setLeadSaved(leadIds: string[], save: boolean): Promise<ActionResult> {
+  const ids = leadIds.filter((id) => Id.safeParse(id).success).slice(0, 200);
+  if (!ids.length) return { ok: false, message: "Ongeldige lead." };
+  const { agency } = await getSession();
+  if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  const db = await createClient();
+  const { error } = await db.from("leads").update({ status: save ? "saved" : "new" })
+    .in("id", ids).eq("agency_id", agency.id).eq("status", save ? "new" : "saved");
+  if (error) return { ok: false, message: "Opslaan lukte niet. Probeer het zo nog eens." };
+  for (const p of ["/app", "/app/leads", "/app/planning", ...ids.map((id) => `/app/leads/${id}`)]) revalidatePath(p);
+  return { ok: true };
 }

@@ -57,14 +57,14 @@ export function Onboarding({ agencyName, initial, aiAvailable }: { agencyName: s
       <div className="sn-ob">
         <Progress step={1} />
         <header className="sn-ob__head">
-          <h1 className="sn-display-l">Wat doet {agencyName}?</h1>
-          <p className="sn-lead-text sn-muted">
+          <h1 className="sn-h1">Wat doet {agencyName}?</h1>
+          <p className="sn-sub">
             Seinlo zoekt elke week bedrijven die nu hulp nodig hebben. Om de juiste te vinden, moet het eerst weten wat je aanbiedt, voor wie en waar.
           </p>
         </header>
 
         {aiAvailable ? (
-          <form action={analyse} className="sn-block sn-block--signal sn-ob-start" aria-busy={analysing}>
+          <form action={analyse} className="sn-bx sn-glow g-mix sn-ob-start" aria-busy={analysing}>
             {analysing ? (
               <Reading />
             ) : (
@@ -74,7 +74,7 @@ export function Onboarding({ agencyName, initial, aiAvailable }: { agencyName: s
                   <div className="sn-ob-start__row">
                     <input id="website" name="website" className="sn-input sn-ob-start__input" defaultValue={website}
                       placeholder="jouwbureau.nl" inputMode="url" autoComplete="url" required />
-                    <button type="submit" className="sn-btn sn-btn--primary">Lees mijn website</button>
+                    <button type="submit" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg">Lees mijn website</button>
                   </div>
                 </div>
                 {state.status === "error" && <p className="sn-notice sn-notice--error" role="alert">{state.message}</p>}
@@ -82,9 +82,9 @@ export function Onboarding({ agencyName, initial, aiAvailable }: { agencyName: s
             )}
           </form>
         ) : (
-          <div className="sn-block sn-block--signal sn-ob-start">
+          <div className="sn-bx sn-glow g-mix sn-ob-start">
             <p className="sn-body">De automatische analyse staat nog niet aan. Je vult je profiel nu zelf in, dat duurt een paar minuten.</p>
-            <div><button type="button" className="sn-btn sn-btn--primary" onClick={() => setStep("review")}>Profiel invullen</button></div>
+            <div><button type="button" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg" onClick={() => setStep("review")}>Profiel invullen</button></div>
           </div>
         )}
 
@@ -144,8 +144,8 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
     <div className="sn-ob">
       {!editing && <Progress step={2} />}
       <header className="sn-ob__head">
-        <h1 className="sn-display-l">{editing ? "Wat Seinlo over je weet" : "Klopt dit?"}</h1>
-        <p className="sn-lead-text sn-muted">
+        <h1 className="sn-h1">{editing ? "Wat Seinlo over je weet" : "Klopt dit?"}</h1>
+        <p className="sn-sub">
           {analysis
             ? `Seinlo las ${analysis.pages.length} pagina${analysis.pages.length === 1 ? "" : "'s"} van ${hostOf(analysis.website)}. Pas aan wat niet klopt, daarna zoekt Seinlo op basis van dit profiel.`
             : "Seinlo zoekt en beoordeelt leads op basis van dit profiel. Hoe preciezer je bent, hoe beter de leads passen."}
@@ -153,13 +153,13 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
       </header>
 
       <div className="sn-ob-review">
-        <div className="sn-card sn-ob-form">
+        <div className="sn-bx sn-ob-form">
           {analysis && r && r.not_found.length > 0 && (
             <p className="sn-notice">Niet gevonden op je website: {r.not_found.join(", ").toLowerCase()}. Vul dit zelf aan.</p>
           )}
 
           <section className="sn-ob-part" aria-labelledby="h-services">
-            <h2 id="h-services" className="sn-section__title">Wat je aanbiedt</h2>
+            <h2 id="h-services" className="sn-bx__title">Wat je aanbiedt</h2>
             {services}
             {extraServices.length > 0 && (
               <div className="sn-stack sn-stack--s">
@@ -177,7 +177,7 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           </section>
 
           <section className="sn-ob-part" aria-labelledby="h-ideal">
-            <h2 id="h-ideal" className="sn-section__title">Wie je wilt bereiken</h2>
+            <h2 id="h-ideal" className="sn-bx__title">Wie je wilt bereiken</h2>
             {r && <p className="sn-body-s sn-muted">Voorstel van Seinlo. {r.ideal_customers.reasoning}</p>}
             <TagList label="Soorten bedrijven die je diensten kopen" values={profile.buyer_types} onChange={(v) => set("buyer_types", v)} placeholder="Bijvoorbeeld: trouwlocaties" max={15} />
             <p className="sn-body-s sn-muted">Seinlo zoekt elke week naar deze soorten bedrijven. Een fotograaf denkt bijvoorbeeld aan trouwlocaties, weddingplanners en makelaars.</p>
@@ -205,7 +205,7 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           </section>
 
           <section className="sn-ob-part" aria-labelledby="h-region">
-            <h2 id="h-region" className="sn-section__title">Waar je werkt</h2>
+            <h2 id="h-region" className="sn-bx__title">Waar je werkt</h2>
             <div className="sn-chips" role="group" aria-labelledby="h-region">
               <button type="button" className="sn-chip" aria-pressed={profile.whole_country} onClick={() => set("whole_country", !profile.whole_country)}>
                 Heel Nederland
@@ -222,7 +222,7 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           </section>
 
           <section className="sn-ob-part" aria-labelledby="h-audience">
-            <h2 id="h-audience" className="sn-section__title">Hoe je jezelf neerzet</h2>
+            <h2 id="h-audience" className="sn-bx__title">Hoe je jezelf neerzet</h2>
             <Area id="target_audience" label="Voor wie je nu werkt" value={profile.target_audience} onChange={(v) => set("target_audience", v)} max={2000}
               error={fieldError("target_audience")} />
             {r && <Sources quotes={r.target_audience.quotes} />}
@@ -231,7 +231,7 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           </section>
 
           <section className="sn-ob-part" aria-labelledby="h-tone">
-            <h2 id="h-tone" className="sn-section__title">Hoe je klinkt</h2>
+            <h2 id="h-tone" className="sn-bx__title">Hoe je klinkt</h2>
             <div className="sn-field">
               <label className="sn-field__label" htmlFor="tone">Schrijfstijl</label>
               <input id="tone" className="sn-input" value={profile.tone} maxLength={500} placeholder="Bijvoorbeeld: nuchter, warm en direct"
@@ -259,11 +259,11 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
           <SearchPreview profile={profile} />
           <div className="sn-ob-actions">
             {error && <p className="sn-notice sn-notice--error" role="alert">{error.message}</p>}
-            <button type="button" className="sn-btn sn-btn--primary sn-btn--block" onClick={save} disabled={saving}>
+            <button type="button" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg sn-pbtn--block" onClick={save} disabled={saving}>
               {saving ? "Bezig met opslaan" : editing ? "Wijzigingen opslaan" : "Profiel opslaan"}
             </button>
             {onReanalyse && (
-              <button type="button" className="sn-btn sn-btn--ghost sn-btn--block" onClick={onReanalyse} disabled={saving}>
+              <button type="button" className="sn-pbtn sn-pbtn--line sn-pbtn--lg sn-pbtn--block" onClick={onReanalyse} disabled={saving}>
                 {analysis || editing ? "Website opnieuw laten lezen" : "Terug"}
               </button>
             )}
@@ -277,7 +277,7 @@ function Review({ profile, setProfile, analysis, editing, onReanalyse }: {
 // The memorable part of the screen: the search Seinlo will run, updated while the profile is edited.
 function SearchPreview({ profile }: { profile: ProfileInput }) {
   return (
-    <section className="sn-block sn-block--signal sn-ob-sentence" aria-labelledby="h-search" aria-live="polite">
+    <section className="sn-bx sn-glow g-mix sn-ob-sentence" aria-labelledby="h-search" aria-live="polite">
       <h2 id="h-search" className="sn-body-s sn-ob-sentence__label">Zo zoekt Seinlo straks voor je</h2>
       <SearchSentence profile={profile} className="sn-ob-sentence__text" />
     </section>
@@ -361,7 +361,7 @@ function TagList({ label, values, onChange, placeholder, max, error }: {
         <input id={id} className="sn-input" value={draft} placeholder={placeholder} maxLength={80}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-        <button type="button" className="sn-btn sn-btn--secondary" onClick={add} disabled={!draft.trim()}>Toevoegen</button>
+        <button type="button" className="sn-pbtn sn-pbtn--line" onClick={add} disabled={!draft.trim()}>Toevoegen</button>
       </div>
       {error && <p className="sn-field__hint">{error}</p>}
     </div>

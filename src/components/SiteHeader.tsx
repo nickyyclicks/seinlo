@@ -11,6 +11,7 @@ export const SITE_PAGES = [
   { href: "/signalen", label: "Signalen" },
   { href: "/websitecheck", label: "Websitecheck" },
   { href: "/prijzen", label: "Prijzen" },
+  { href: "/verantwoord", label: "Verantwoord" },
 ];
 
 export function SiteHeader() {
@@ -22,9 +23,9 @@ export function SiteHeader() {
   }, [path]);
 
   return (
-    <header className="sn-topbar">
+    <header className="sn-topbar sn-topbar--v4">
       <Link href="/" className="sn-topbar__logo" aria-label="Seinlo, naar de homepage">
-        <Logo />
+        <Logo height={30} />
       </Link>
       <nav className="sn-topbar__links" aria-label="Website">
         {SITE_PAGES.map((p) => (
@@ -34,8 +35,8 @@ export function SiteHeader() {
         ))}
       </nav>
       <div className="sn-topbar__actions">
-        <Link href="/inloggen" className="sn-btn sn-btn--ghost sn-btn--small">Inloggen</Link>
-        <Link href="/aanmelden" className="sn-btn sn-btn--primary sn-btn--small">Probeer 14 dagen gratis</Link>
+        <Link href="/inloggen" className="sn-pbtn sn-pbtn--line">Inloggen</Link>
+        <Link href="/aanmelden" className="sn-pbtn sn-pbtn--ink">Probeer 14 dagen gratis</Link>
       </div>
       <details className="sn-menu" ref={menu}>
         <summary aria-label="Menu">
@@ -47,9 +48,8 @@ export function SiteHeader() {
               {p.label}
             </Link>
           ))}
-          <Link href="/verantwoord" aria-current={path === "/verantwoord" ? "page" : undefined}>Verantwoord</Link>
           <Link href="/inloggen">Inloggen</Link>
-          <Link href="/aanmelden" className="sn-btn sn-btn--primary sn-btn--block">Probeer 14 dagen gratis</Link>
+          <Link href="/aanmelden" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg sn-pbtn--block">Probeer 14 dagen gratis</Link>
         </nav>
       </details>
     </header>

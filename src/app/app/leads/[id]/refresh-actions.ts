@@ -5,6 +5,7 @@ import { makePainPoints } from "@/lib/ai/pain-points";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
+import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession, formatDate } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -22,6 +23,7 @@ export async function refreshCompany(leadId: string): Promise<{ ok: boolean; mes
   if (!z.string().uuid().safeParse(leadId).success) return { ok: false, message: "Ongeldige invoer." };
   const { agency } = await getSession();
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  if (!accessFor(agency).active) return { ok: false, message: LOCKED_MESSAGE };
 
   const db = await createClient();
   const { data: lead } = await db.from("leads").select("id, company_id, buyer_type, need, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
@@ -70,6 +72,7 @@ export async function briefForLead(leadId: string): Promise<{ ok: boolean; messa
   if (!z.string().uuid().safeParse(leadId).success) return { ok: false, message: "Ongeldige invoer." };
   const { agency } = await getSession();
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  if (!accessFor(agency).active) return { ok: false, message: LOCKED_MESSAGE };
   const db = await createClient();
   const { data: lead } = await db.from("leads").select("company_id, company:companies(name, do_not_contact, website_domain)").eq("id", leadId).eq("agency_id", agency.id).maybeSingle();
   if (!lead) return { ok: false, message: "Deze lead bestaat niet (meer)." };

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Logo } from "@/components/Logo";
+import { AuthHead, AuthShell } from "@/components/AuthShell";
 import { PLANS, planById, toPlanId } from "@/lib/plans";
-import { SignUpForm } from "../AuthForms";
+import { GoogleButton, SignUpForm } from "../AuthForms";
 
 export const metadata = { title: "Probeer Seinlo 14 dagen gratis" };
 
@@ -9,20 +9,14 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
   const chosen = toPlanId((await searchParams).plan);
   const others = PLANS.filter((p) => p.id !== chosen);
   return (
-    <main className="sn-auth">
-      <div className="sn-auth__card">
-        <Link href="/" aria-label="Seinlo, naar de homepage"><Logo /></Link>
-        <div className="sn-stack sn-stack--s">
-          <h1 className="sn-display-l">Probeer Seinlo 14 dagen gratis</h1>
-          <p className="sn-body sn-muted">
-            Je probeert {planById(chosen).name} (€ {planById(chosen).monthly} per maand na de proefperiode). Liever{" "}
-            {others.map((p, i) => (
-              <span key={p.id}>{i > 0 && " of "}<Link href={`/aanmelden?plan=${p.id}`}>{p.name}</Link></span>
-            ))}?
-          </p>
-        </div>
-        <SignUpForm plan={chosen} />
-      </div>
-    </main>
+    <AuthShell>
+      <AuthHead
+        title="Probeer Seinlo 14 dagen gratis"
+        sub={<>Je probeert {planById(chosen).name} (€{planById(chosen).monthly} per maand na de proefperiode). Liever{" "}
+          {others.map((p, i) => <span key={p.id}>{i > 0 && " of "}<Link className="sn-auth2__link" href={`/aanmelden?plan=${p.id}`}>{p.name}</Link></span>)}?</>}
+      />
+      <GoogleButton note={<>Met Google ga je akkoord met de <Link href="/voorwaarden">voorwaarden</Link> en de <Link href="/verwerkersovereenkomst">verwerkersovereenkomst</Link>.</>} />
+      <SignUpForm plan={chosen} />
+    </AuthShell>
   );
 }

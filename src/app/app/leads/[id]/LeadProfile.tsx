@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, TriangleAlert } from "lucide-react";
-import { SignalBadge } from "@/components/SignalBadge";
-import { Strength } from "@/components/Strength";
+import { ChevronLeft, ExternalLink, PenLine, TriangleAlert } from "lucide-react";
+import { Dots, SignalPill, initialsOf } from "@/components/Pieces";
+import { SaveButton } from "@/components/SaveButton";
 import type { LeadDetail } from "@/lib/leads";
 import { buildTimeline, dayText, sourceLabel, type DetailSignal } from "@/lib/leads-shared";
 import { COMPANY_SIZES } from "@/lib/agency-profile";
@@ -13,12 +13,15 @@ import { LeadAudit } from "./LeadAudit";
 import { RefreshButton } from "./RefreshButton";
 import { CompanyBrief } from "./CompanyBrief";
 import { DealPlan } from "./DealPlan";
+import { LeadTabs } from "./LeadTabs";
+import { PhaseSelect } from "./PhaseSelect";
 import type { PlanInfo } from "@/lib/tasks/load";
 import type { Task } from "@/lib/tasks/shape";
 import type { AuditListItem } from "@/lib/audit/store";
 
 const nl = (v: number) => String(v).replace(".", ",");
 const pct = (v: number) => `${Math.round(v * 100)}%`;
+const short = (iso: string) => new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" }).format(new Date(iso)).replace(".", "");
 
 export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin, deal }: {
   d: LeadDetail; userId: string | null; draft: OutreachDraft | null; defaultFormality: "je" | "u"; audits: AuditListItem[]; origin: string;
@@ -30,24 +33,92 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
   const people = Object.fromEntries(d.team.map((t) => [t.id, t.id === userId ? "jij" : t.name]));
   const timeline = buildTimeline({ leadCreatedAt: lead.createdAt, signals: d.signals, changes: d.changes, events: d.events, people });
   const address = [[company.street, company.houseNumber].filter(Boolean).join(" "), [company.postcode, company.place].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const badges = [...new Set(open.map((s) => s.type))].slice(0, 2);
+  const first = open[0]?.type;
   const from = (...fields: string[]) => fields.map((f) => company.fieldSources[f]).find(Boolean);
   const size = COMPANY_SIZES.find((s) => s.id === company.sizeBand);
   // A KVK number is only shown when the company shows it on its own website; Seinlo never fetches it from KVK.
   const kvk = company.identifiers.find((i) => i.kind === "kvk" && i.source === "website");
+  const services = [...new Set(lead.painPoints.map((p) => p.service).filter(Boolean))].slice(0, 3) as string[];
+  const ext = (url: string, text: string) => <a className="sn-link" href={url} target="_blank" rel="noopener noreferrer nofollow">{text}<span className="sn-visually-hidden"> (opent in nieuw venster)</span></a>;
+
+  const signals = (
+    <div className="sn-stack">
+      {open.length === 0 ? (
+        <p className="sn-body sn-muted">Er zijn op dit moment geen signalen die passen bij je diensten.</p>
+      ) : (
+        <div className="sn-tblwrap">
+          <table className="sn-tbl">
+            <thead><tr><th scope="col">Signaal</th><th scope="col">Wat Seinlo zag</th><th scope="col" className="hide-s">Bron</th><th scope="col" className="num">Datum</th></tr></thead>
+            <tbody>{open.map((s) => <SignalRow key={s.id} s={s} />)}</tbody>
+          </table>
+        </div>
+      )}
+      {lead.painPoints.length > 0 && (
+        <div className="sn-stack sn-stack--s">
+          <h3 className="sn-heading">Mogelijke pijnpunten</h3>
+          <ul className="sn-pains">
+            {lead.painPoints.map((p) => (
+              <li key={p.text}>
+                <p className="sn-body">{p.text}</p>
+                <p className="sn-body-s sn-muted">{p.service && <>Past bij: {p.service}. </>}{p.why} {p.url && ext(p.url, "Bron")}</p>
+              </li>
+            ))}
+          </ul>
+          <p className="sn-body-s sn-muted">Vermoedens van Seinlo, gekoppeld aan je eigen diensten en gebaseerd op hun website. Check ze voordat je ze noemt.</p>
+        </div>
+      )}
+      {past.length > 0 && (
+        <details className="sn-sources">
+          <summary>Eerdere signalen ({past.length})</summary>
+          <div className="sn-stack sn-stack--s">{past.map((s) => <SignalCard key={s.id} s={s} plain />)}</div>
+        </details>
+      )}
+    </div>
+  );
+
+  const website = (
+    <div className="sn-stack">
+      <RefreshButton leadId={lead.id} checkedAt={company.websiteCheckedAt} blocked={company.doNotContact || !company.website} />
+      <CompanyBrief leadId={lead.id} brief={company.brief} canMake={!company.doNotContact && !!company.website} />
+      {company.profile && <SiteProfile p={company.profile} />}
+    </div>
+  );
+
+  const history = (
+    <ol className="sn-timeline">
+      {timeline.map((t, i) => (
+        <li key={`${t.at}-${i}`} className={`sn-timeline__item${i === 0 ? " sn-timeline__item--now" : t.kind === "change" || t.kind === "crm" ? " sn-timeline__item--change" : ""}`}>
+          <span className="sn-timeline__dot" aria-hidden="true" />
+          <div>
+            <p className="sn-timeline__when"><time dateTime={t.at}>{dayText(t.at)}</time></p>
+            <p className="sn-timeline__what">{t.text} {t.url && ext(t.url, "Bron")}</p>
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
 
   return (
-    <div className="sn-wide sn-stack">
-      <Link href="/app/leads" className="sn-backlink"><ArrowLeft strokeWidth={2} aria-hidden="true" />Alle leads</Link>
-
-      <header className="sn-leadhead">
-        <div className="sn-leadhead__text">
-          <h1 className="sn-display-l">{company.name}</h1>
-          <p className="sn-body sn-muted">{[...new Set([company.place, company.province].filter(Boolean))].join(", ") || "Plaats onbekend"}</p>
-          {badges.length > 0 && <div className="sn-chips">{badges.map((s) => <SignalBadge key={s} type={s} />)}</div>}
+    <>
+      <div className="sn-head sn-leadtop">
+        <div className="sn-hz sn-leadtop__id">
+          <Link href="/app/leads" className="sn-back" aria-label="Terug naar alle leads"><ChevronLeft aria-hidden="true" /></Link>
+          <span className="sn-mono g-mix" aria-hidden="true"><span>{initialsOf(company.name)}</span></span>
+          <div style={{ minWidth: 0 }}>
+            <p className="sn-kicker">{[company.place, company.website].filter(Boolean).join(", ") || "Leads"}</p>
+            <div className="sn-hz sn-leadtop__name">
+              <h1 className="sn-h1">{company.name}</h1>
+              {first && <SignalPill type={first} />}
+              <Dots score={lead.score} />
+            </div>
+          </div>
         </div>
-        <Strength score={lead.score} />
-      </header>
+        <div className="sn-head__actions">
+          <SaveButton leadId={lead.id} status={lead.status} withText />
+          <PhaseSelect key={lead.status} leadId={lead.id} status={lead.status} />
+          {!company.doNotContact && <a href="#bericht" className="sn-pbtn sn-pbtn--ink"><PenLine aria-hidden="true" />Schrijf eerste bericht</a>}
+        </div>
+      </div>
 
       {company.doNotContact && (
         <p className="sn-notice sn-notice--warn" role="note">
@@ -56,123 +127,84 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
         </p>
       )}
 
-      <div className="sn-leadpage">
-        <div className="sn-stack">
-          <section className="sn-card sn-stack sn-stack--s" aria-labelledby="h-why">
-            <h2 id="h-why" className="sn-section__title">Waarom dit bedrijf</h2>
-            <p className="sn-body">{lead.reason}</p>
-            {lead.why && (
-              <details className="sn-sources">
-                <summary>Hoe de score van {lead.score} is opgebouwd</summary>
-                <dl className="sn-today__why-list">
-                  {lead.why.map((p) => (
-                    <div key={p.label}>
-                      <dt>{p.label} <span className="sn-muted">{p.max === 5 ? `${p.points > 0 ? "+" : ""}${nl(p.points)}` : `${nl(p.points)} van ${p.max}`}</span></dt>
-                      {p.lines.map((line) => <dd key={line}>{line}</dd>)}
-                    </div>
-                  ))}
-                </dl>
-                {lead.scoredAt && <p className="sn-body-s sn-muted">Berekend op {dayText(lead.scoredAt).toLowerCase()}.</p>}
-              </details>
-            )}
-          </section>
-
-          {lead.painPoints.length > 0 && (
-            <section className="sn-card sn-stack sn-stack--s" aria-labelledby="h-pain">
-              <h2 id="h-pain" className="sn-section__title">Mogelijke pijnpunten</h2>
-              <ul className="sn-pains">
-                {lead.painPoints.map((p) => (
-                  <li key={p.text}>
-                    <p className="sn-body">{p.text}</p>
-                    <p className="sn-body-s sn-muted">
-                      {p.service && <>Past bij: {p.service}. </>}{p.why}{" "}
-                      {p.url && (
-                        <a className="sn-link" href={p.url} target="_blank" rel="noopener noreferrer nofollow">
-                          Bron<span className="sn-visually-hidden"> (opent in nieuw venster)</span>
-                        </a>
-                      )}
-                    </p>
-                  </li>
-                ))}
-              </ul>
-              <p className="sn-body-s sn-muted">Vermoedens van Seinlo, gekoppeld aan je eigen diensten en gebaseerd op hun website. Check ze voordat je ze noemt.</p>
-            </section>
-          )}
-
-          <CompanyBrief leadId={lead.id} brief={company.brief} canMake={!company.doNotContact && !!company.website} />
-
-          <section className="sn-stack sn-stack--s" aria-labelledby="h-signals">
-            <div className="sn-section"><h2 id="h-signals" className="sn-section__title">Signalen</h2></div>
-            <RefreshButton leadId={lead.id} checkedAt={company.websiteCheckedAt} blocked={company.doNotContact || !company.website} />
-            {open.length === 0 ? (
-              <div className="sn-card"><p className="sn-body sn-muted">Er zijn op dit moment geen signalen die passen bij je diensten.</p></div>
-            ) : (
-              open.map((s) => <SignalCard key={s.id} s={s} />)
-            )}
-            {past.length > 0 && (
-              <details className="sn-sources sn-card">
-                <summary>Eerdere signalen ({past.length})</summary>
-                <div className="sn-stack sn-stack--s">{past.map((s) => <SignalCard key={s.id} s={s} plain />)}</div>
-              </details>
-            )}
-          </section>
-
-          <Outreach
-            leadId={lead.id}
-            initial={draft}
-            defaultFormality={defaultFormality}
-            blocked={company.doNotContact ? "do_not_contact" : open.length === 0 ? "no_signals" : null}
-          />
-
-          <DealPlan leadId={lead.id} tasks={deal.tasks} plan={deal.plan} today={deal.today} allowance={deal.allowance} blocked={company.doNotContact} />
-
-          <section className="sn-stack sn-stack--s" aria-labelledby="h-timeline">
-            <div className="sn-section"><h2 id="h-timeline" className="sn-section__title">Tijdlijn</h2></div>
-            <div className="sn-card">
-              <ol className="sn-timeline">
-                {timeline.map((t, i) => (
-                  <li key={`${t.at}-${i}`} className={`sn-timeline__item${i === 0 ? " sn-timeline__item--now" : t.kind === "change" || t.kind === "crm" ? " sn-timeline__item--change" : ""}`}>
-                    <span className="sn-timeline__dot" aria-hidden="true" />
-                    <div>
-                      <p className="sn-timeline__when"><time dateTime={t.at}>{dayText(t.at)}</time></p>
-                      <p className="sn-timeline__what">
-                        {t.text}{" "}
-                        {t.url && <a className="sn-link" href={t.url} target="_blank" rel="noopener noreferrer nofollow">Bron<span className="sn-visually-hidden"> (opent in nieuw venster)</span></a>}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
+      <div className="sn-duo">
+        <div className="sn-col">
+          <section className="sn-glow g-mix sn-why" aria-labelledby="h-why">
+            <div className="sn-why__text">
+              <h2 id="h-why" className="sn-kicker">Waarom nu</h2>
+              <p className="sn-big">{lead.reason}</p>
+              {lead.why && (
+                <details className="sn-sources">
+                  <summary>Hoe de score van {lead.score} is opgebouwd</summary>
+                  <dl className="sn-today__why-list">
+                    {lead.why.map((p) => (
+                      <div key={p.label}>
+                        <dt>{p.label} <span className="sn-muted">{p.max === 5 ? `${p.points > 0 ? "+" : ""}${nl(p.points)}` : `${nl(p.points)} van ${p.max}`}</span></dt>
+                        {p.lines.map((line) => <dd key={line}>{line}</dd>)}
+                      </div>
+                    ))}
+                  </dl>
+                  {lead.scoredAt && <p className="sn-body-s sn-muted">Berekend op {dayText(lead.scoredAt).toLowerCase()}.</p>}
+                </details>
+              )}
             </div>
+            {services.length > 0 && <div className="sn-why__fits">{services.map((s) => <span key={s} className="sn-mini">Past bij {s}</span>)}</div>}
           </section>
+
+          <LeadTabs tabs={[
+            { id: "signalen", label: "Signalen", content: signals },
+            { id: "bericht", label: "Bericht", content: <Outreach leadId={lead.id} initial={draft} defaultFormality={defaultFormality} blocked={company.doNotContact ? "do_not_contact" : open.length === 0 ? "no_signals" : null} /> },
+            { id: "audit", label: "Audit", content: <LeadAudit leadId={lead.id} audits={audits} origin={origin} hasWebsite={!!company.website} blocked={company.doNotContact} /> },
+            { id: "website", label: "Website", content: website },
+            { id: "tijdlijn", label: "Tijdlijn", content: history },
+            { id: "opvolging", label: "Notities", content: (
+              <LeadControls key={lead.status} leadId={lead.id} status={lead.status} feedback={lead.feedback} notes={lead.notes} dealValueCents={lead.dealValueCents}
+                lostReason={lead.lostReason} feedbackReason={lead.feedbackReason} assignedTo={lead.assignedTo} team={d.team} userId={userId} />
+            ) },
+          ]} />
         </div>
 
-        <aside className="sn-stack sn-leadpage__side" aria-label="Pijplijn en bedrijfsgegevens">
-          <LeadControls leadId={lead.id} status={lead.status} feedback={lead.feedback} notes={lead.notes} dealValueCents={lead.dealValueCents}
-            lostReason={lead.lostReason} feedbackReason={lead.feedbackReason}
-            assignedTo={lead.assignedTo} team={d.team} userId={userId} />
-          <LeadAudit leadId={lead.id} audits={audits} origin={origin} hasWebsite={!!company.website} blocked={company.doNotContact} />
-
-          <section className="sn-card sn-stack sn-stack--s" aria-labelledby="h-company">
-            <h2 id="h-company" className="sn-section__title">Bedrijfsgegevens</h2>
+        <aside className="sn-col" aria-label="Bedrijf en aanpak">
+          <section className="sn-bx" aria-labelledby="h-company">
+            <div className="sn-bx__head">
+              <h2 id="h-company" className="sn-bx__title">Bedrijf</h2>
+              {company.website && <a className="sn-pbtn sn-pbtn--soft" href={`https://${company.website}`} target="_blank" rel="noopener noreferrer nofollow"><ExternalLink aria-hidden="true" />Website<span className="sn-visually-hidden"> (opent in nieuw venster)</span></a>}
+            </div>
             <dl className="sn-facts">
-              {company.website && <Fact label="Website" source={from("website_domain")}><a className="sn-link" href={`https://${company.website}`} target="_blank" rel="noopener noreferrer nofollow">{company.website}</a></Fact>}
+              {company.sectors.length > 0 && <Fact label="Branche" source={from("sectors")}>{company.sectors.slice(0, 2).map(sectorName).join(", ")}</Fact>}
               {address && <Fact label="Adres" source={from("street", "postcode", "city", "municipality")}>{address}</Fact>}
-              {company.sectors.length > 0 && <Fact label="Soort bedrijf" source={from("sectors")}>{company.sectors.slice(0, 3).map(sectorName).join(", ")}</Fact>}
-              <Fact label="Grootte" source={size ? from("size_band") : undefined}>{size ? `${size.label} (${size.hint})` : "Nog onbekend"}</Fact>
+              {kvk && <Fact label="KVK" source="website">{kvk.value}</Fact>}
+              <Fact label="Grootte" source={size ? from("size_band") : undefined}>{size ? size.label : "Nog onbekend"}</Fact>
               {company.legalForm && <Fact label="Rechtsvorm" source={from("legal_form")}>{company.legalForm}</Fact>}
-              {kvk && <Fact label="KVK-nummer" source="website">{kvk.value}</Fact>}
             </dl>
-            {company.needsReverification && (
-              <p className="sn-body-s sn-muted">Dit bedrijf kwam uit een bron die Seinlo niet meer gebruikt. Daarom zijn alleen de naam en de eigen website bekend.</p>
-            )}
-            <p className="sn-body-s sn-muted">Bijgewerkt op {dayText(company.fetchedAt).toLowerCase()}.{address && from("postcode") === "website" && " Het adres staat op de eigen website en is gecontroleerd bij PDOK, het adressenbestand van de overheid."}</p>
+            {company.needsReverification && <p className="sn-body-s sn-muted">Dit bedrijf kwam uit een bron die Seinlo niet meer gebruikt. Daarom zijn alleen de naam en de eigen website bekend.</p>}
+            <p className="sn-body-s sn-muted sn-bx__note">Bijgewerkt op {dayText(company.fetchedAt).toLowerCase()}.{address && from("postcode") === "website" && " Het adres staat op de eigen website en is gecontroleerd bij PDOK."}</p>
           </section>
 
-          {company.profile && <SiteProfile p={company.profile} />}
+          <section className="sn-bx sn-deal" aria-label="Je aanpak">
+            <DealPlan leadId={lead.id} tasks={deal.tasks} plan={deal.plan} today={deal.today} allowance={deal.allowance} blocked={company.doNotContact} />
+          </section>
         </aside>
       </div>
-    </div>
+    </>
+  );
+}
+
+function SignalRow({ s }: { s: DetailSignal }) {
+  return (
+    <tr>
+      <td><SignalPill type={s.type} /></td>
+      <td className="wrap">
+        {s.summary}
+        {s.evidence.length > 0 && (
+          <span className="sn-evi">
+            {s.evidence.slice(0, 3).map((e, i) => <span key={i}>{e.url ? <a className="sn-link" href={e.url} target="_blank" rel="noopener noreferrer nofollow">{e.label}<span className="sn-visually-hidden"> (opent in nieuw venster)</span></a> : e.label}</span>)}
+          </span>
+        )}
+      </td>
+      <td className="hide-s muted" title={`Zekerheid ${pct(s.confidence)}`}>{s.sourceUrl ? <a className="sn-link" href={s.sourceUrl} target="_blank" rel="noopener noreferrer nofollow">{s.sourceName}</a> : s.sourceName}</td>
+      <td className="num muted">{short(s.detectedAt)}</td>
+    </tr>
   );
 }
 
@@ -216,7 +248,7 @@ function SignalCard({ s, plain = false }: { s: DetailSignal; plain?: boolean }) 
   return (
     <article className={plain ? "sn-signal sn-signal--plain" : "sn-card sn-signal"}>
       <div className="sn-signal__top">
-        <SignalBadge type={s.type} />
+        <SignalPill type={s.type} />
         <span className="sn-body-s sn-muted">
           {s.resolvedAt ? `${dayText(s.detectedAt)} tot ${dayText(s.resolvedAt).toLowerCase()}` : `Gevonden ${dayText(s.detectedAt).toLowerCase()}, laatst gezien ${dayText(s.lastSeenAt).toLowerCase()}`}
         </span>

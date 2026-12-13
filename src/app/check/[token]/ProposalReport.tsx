@@ -40,7 +40,7 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
       </header>
 
       <main className="sn-ac-wrap sn-ac-main">
-        <section className="sn-ac-hero" aria-labelledby="ac-title">
+        <section className="sn-ac-hero sn-glow g-mix" aria-labelledby="ac-title">
           <div className="sn-ac-hero__text">
             <p className="sn-ac-top__meta">Voor {subject}</p>
             <h1 id="ac-title" className="sn-ac-hero__title">{result.title}</h1>

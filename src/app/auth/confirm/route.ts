@@ -13,6 +13,9 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const code = searchParams.get("code");
   const errorCode = searchParams.get("error_code") ?? searchParams.get("error");
+  // Only one place may follow a link: the page to choose a new password (from "Wachtwoord vergeten").
+  const reset = searchParams.get("next") === "/nieuw-wachtwoord" || type === "recovery";
+  const google = searchParams.get("via") === "google";
 
   const go = (path: string, fout?: string) => {
     const url = new URL(path, publicOrigin(request));
@@ -20,22 +23,30 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(url);
   };
 
-  if (errorCode) return go("/inloggen", errorCode === "otp_expired" ? "verlopen" : "link");
+  if (errorCode) {
+    if (google) return go("/inloggen", "google");
+    if (reset) return go("/wachtwoord-vergeten", "link");
+    return go("/inloggen", errorCode === "otp_expired" ? "verlopen" : "link");
+  }
 
   const supabase = await createClient();
 
   if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
+    if (reset) return error ? go("/wachtwoord-vergeten", "link") : go("/nieuw-wachtwoord");
     return error ? go("/inloggen", "link") : go("/app");
   }
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
+    // A reset link only works in the browser that asked for it (that is where the code verifier cookie is).
+    if (reset) return error ? go("/wachtwoord-vergeten", "browser") : go("/nieuw-wachtwoord");
     // With the default link Supabase has already confirmed the e-mail before redirecting here.
     // Exchange fails when the link is opened in another browser (the PKCE code verifier cookie is missing):
     // the account is confirmed, the user just needs to log in.
+    if (google) return error ? go("/inloggen", "google") : go("/app");
     return error ? go("/inloggen", "bevestigd") : go("/app");
   }
 
-  return go("/inloggen", "link");
+  return reset ? go("/wachtwoord-vergeten", "link") : go("/inloggen", "link");
 }

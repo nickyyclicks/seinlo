@@ -1,101 +1,144 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { AddTask } from "@/components/tasks/AddTask";
 import { TaskItem } from "@/components/tasks/TaskItem";
-import { BUCKETS, bucketOf, monthGrid, type Task } from "@/lib/tasks/shape";
+import { KIND_LOOK } from "@/components/Agenda";
+import { SignalTile } from "@/components/Pieces";
+import { euros } from "@/lib/dashboard";
+import { STATUS_LABELS, STATUS_PILLS, type LeadListItem, type LeadStatus } from "@/lib/leads-shared";
+import { addDays, type Task } from "@/lib/tasks/shape";
+import { MonthView } from "./MonthView";
 
+const STAGES: { id: LeadStatus; bar: string }[] = [
+  { id: "new", bar: "var(--signal)" },
+  { id: "saved", bar: "var(--beacon)" },
+  { id: "contacted", bar: "var(--sun)" },
+  { id: "meeting", bar: "var(--rose)" },
+  { id: "won", bar: "var(--mint)" },
+];
 const DOW = ["ma", "di", "wo", "do", "vr", "za", "zo"];
+const fmt = (day: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("nl-NL", { ...o, timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 
-function shiftMonth(month: string, n: number) {
-  const d = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)) - 1 + n, 1, 12));
-  return d.toISOString().slice(0, 7);
-}
-const monthName = (month: string) =>
-  new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
+type Props = { tasks: Task[]; leads: LeadListItem[]; today: string; month: string; week: string; view: "week" | "month" };
 
-// Planning: everything to do, from deal plans and from tasks people add themselves. On the left the
-// to-do list by urgency, on the right a month calendar. Seinlo does not send or book anything.
-export function PlanningView({ tasks, today, month }: { tasks: Task[]; today: string; month: string }) {
-  const open = tasks.filter((t) => !t.doneAt);
-  const groups = BUCKETS.map((b) => ({ ...b, tasks: open.filter((t) => bucketOf(t.dueOn, today) === b.id) })).filter((g) => g.tasks.length);
-  const recentDone = tasks.filter((t) => t.doneAt).sort((a, b) => b.doneAt!.localeCompare(a.doneAt!)).slice(0, 10);
-  const byDay = new Map<string, Task[]>();
-  for (const t of tasks) if (t.dueOn) byDay.set(t.dueOn, [...(byDay.get(t.dueOn) ?? []), t]);
-  const days = monthGrid(month);
+// Planning: the pipeline as coloured bars, then a week calendar with one row per lead, grouped by stage.
+// The month view shows the to-do list and a month calendar. Seinlo does not send or book anything.
+export function PlanningView({ tasks, leads, today, month, week, view }: Props) {
+  const counts = STAGES.map((s) => ({ ...s, n: leads.filter((l) => l.status === s.id).length }));
+  const openLeads = leads.filter((l) => !["won", "lost"].includes(l.status));
+  const openValue = openLeads.reduce((sum, l) => sum + (l.dealValueCents ?? 0), 0);
+  const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
+  const end = days[6];
+  const range = `${fmt(week, { day: "numeric", month: week.slice(5, 7) === end.slice(5, 7) ? undefined : "long" })} tot ${fmt(end, { day: "numeric", month: "long" })}`;
 
   return (
-    <div className="sn-wide sn-stack">
-      <header className="sn-today__head">
-        <h1 className="sn-display-l">Planning</h1>
-        <p className="sn-body sn-muted">
-          {open.length === 0 ? "Je hebt niets openstaan." : `${open.length} ${open.length === 1 ? "taak staat" : "taken staan"} open.`} Stappen uit je stappenplannen komen hier vanzelf bij.
-        </p>
-      </header>
-
-      <div className="sn-planning">
-        <section className="sn-card sn-stack" aria-labelledby="h-todo">
-          <div className="sn-section"><h2 id="h-todo" className="sn-section__title">Te doen</h2></div>
-          {groups.length === 0 ? (
-            <div className="sn-empty">
-              <p className="sn-empty__title">Alles is gedaan</p>
-              <p className="sn-empty__text">Maak op de pagina van een lead een stappenplan, of zet hieronder zelf een taak in je planning.</p>
+    <>
+      <div className="sn-head">
+        <div className="sn-head__text">
+          <h1 className="sn-h1">Planning</h1>
+          <p className="sn-sub">Je pijplijn en je agenda in één overzicht. Stappen uit je stappenplannen komen hier vanzelf bij.</p>
+        </div>
+        <div className="sn-head__actions">
+          <nav className="sn-segs" aria-label="Weergave">
+            <Link className="sn-segs__a" href="/app/planning" aria-selected={view === "week"}>Week</Link>
+            <Link className="sn-segs__a" href="/app/planning?weergave=maand" aria-selected={view === "month"}>Maand</Link>
+          </nav>
+          {view === "week" && (
+            <div className="sn-fld sn-weeknav">
+              <Link href={`/app/planning?week=${addDays(week, -7)}`} aria-label="Vorige week"><ChevronLeft aria-hidden="true" /></Link>
+              <b>{range}</b>
+              <Link href={`/app/planning?week=${addDays(week, 7)}`} aria-label="Volgende week"><ChevronRight aria-hidden="true" /></Link>
             </div>
-          ) : groups.map((g) => (
-            <div key={g.id} className="sn-planning__group">
-              <h3 className={`sn-planning__grouptitle${g.id === "late" ? " sn-planning__grouptitle--late" : ""}`}>
-                {g.label} <span className="sn-muted">{g.tasks.length}</span>
-              </h3>
-              <ul className="sn-tasks">{g.tasks.map((t) => <TaskItem key={t.id} task={t} today={today} showLead />)}</ul>
-            </div>
-          ))}
-          <AddTask leadId={null} defaultDay={today} label="Taak toevoegen" />
-          {recentDone.length > 0 && (
-            <details className="sn-sources">
-              <summary>Onlangs gedaan ({recentDone.length})</summary>
-              <ul className="sn-tasks">{recentDone.map((t) => <TaskItem key={t.id} task={t} today={today} showLead />)}</ul>
-            </details>
           )}
-        </section>
-
-        <section className="sn-card" aria-labelledby="h-cal">
-          <div className="sn-cal__head">
-            <h2 id="h-cal" className="sn-cal__month">{monthName(month)}</h2>
-            <div className="sn-cal__nav">
-              <Link className="sn-iconbtn" href={`/app/planning?maand=${shiftMonth(month, -1)}`} aria-label="Vorige maand"><ChevronLeft aria-hidden="true" /></Link>
-              {month !== today.slice(0, 7) && <Link className="sn-btn sn-btn--ghost sn-btn--small" href="/app/planning">Vandaag</Link>}
-              <Link className="sn-iconbtn" href={`/app/planning?maand=${shiftMonth(month, 1)}`} aria-label="Volgende maand"><ChevronRight aria-hidden="true" /></Link>
-            </div>
-          </div>
-          <div className="sn-cal__grid" role="grid" aria-labelledby="h-cal">
-            <div role="row" style={{ display: "contents" }}>
-              {DOW.map((d) => <div key={d} role="columnheader" className="sn-cal__dow">{d}</div>)}
-            </div>
-            {Array.from({ length: days.length / 7 }, (_, w) => (
-              <div key={w} role="row" style={{ display: "contents" }}>
-                {days.slice(w * 7, w * 7 + 7).map((day) => {
-                  const items = byDay.get(day) ?? [];
-                  const cls = ["sn-cal__day", day.slice(0, 7) !== month && "sn-cal__day--other", day === today && "sn-cal__day--today"].filter(Boolean).join(" ");
-                  const label = new Intl.DateTimeFormat("nl-NL", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
-                  return (
-                    <div key={day} role="gridcell" className={cls} aria-label={`${label}${items.length ? `, ${items.length} ${items.length === 1 ? "taak" : "taken"}` : ""}`}>
-                      <span className="sn-cal__date" aria-hidden="true">{Number(day.slice(8))}</span>
-                      {items.slice(0, 3).map((t) => {
-                        const c = `sn-cal__item${t.doneAt ? " sn-cal__item--done" : !t.doneAt && day < today ? " sn-cal__item--late" : ""}`;
-                        const text = t.companyName ? `${t.companyName}: ${t.title}` : t.title;
-                        return t.leadId
-                          ? <Link key={t.id} className={c} href={`/app/leads/${t.leadId}#task-${t.id}`} title={text}>{text}</Link>
-                          : <span key={t.id} className={c} title={text}>{text}</span>;
-                      })}
-                      {items.length > 3 && <span className="sn-cal__more">+{items.length - 3} meer</span>}
-                      {items.length > 0 && <span className="sn-cal__count" aria-hidden="true">{items.length}</span>}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
-        </section>
+        </div>
       </div>
-    </div>
+
+      <section className="sn-bx sn-pipe" aria-label="Pijplijn">
+        <div className="sn-pipe__sum">
+          <p className="sn-kicker">Pijplijn</p>
+          <p className="sn-pipe__total">{openLeads.length} {openLeads.length === 1 ? "lead" : "leads"}{openValue > 0 ? `, ${euros(openValue)} open` : ""}</p>
+        </div>
+        <div className="sn-pipe__bars">
+          {counts.map((s) => (
+            <Link key={s.id} href={`/app/leads?status=${s.id}`} className="sn-pipe__stage" style={{ flexGrow: Math.max(1, s.n) }}>
+              <span className="sn-pipe__bar" style={{ background: s.bar }} aria-hidden="true" />
+              <span className="sn-pipe__lab">{STATUS_LABELS[s.id]}<b>{s.n}</b></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {view === "month" ? <MonthView tasks={tasks} today={today} month={month} /> : <Week tasks={tasks} leads={leads} today={today} days={days} />}
+    </>
+  );
+}
+
+function Week({ tasks, leads, today, days }: { tasks: Task[]; leads: LeadListItem[]; today: string; days: string[] }) {
+  const inWeek = tasks.filter((t) => t.dueOn && t.dueOn >= days[0] && t.dueOn <= days[6]);
+  const late = tasks.filter((t) => !t.doneAt && t.dueOn && t.dueOn < today && t.dueOn < days[0]);
+  const byLead = new Map<string, Task[]>();
+  for (const t of inWeek) byLead.set(t.leadId ?? "", [...(byLead.get(t.leadId ?? "") ?? []), t]);
+  const leadById = new Map(leads.map((l) => [l.id, l]));
+  const groups = STAGES.concat({ id: "lost", bar: "" }).map((s) => ({
+    stage: s.id,
+    rows: [...byLead.keys()].filter((id) => id && leadById.get(id)?.status === s.id).map((id) => leadById.get(id)!),
+  })).filter((g) => g.rows.length);
+  const free = byLead.get("") ?? [];
+
+  return (
+    <>
+      {late.length > 0 && (
+        <section className="sn-bx" aria-labelledby="h-late">
+          <div className="sn-bx__head"><h2 id="h-late" className="sn-bx__title">Te laat</h2><span className="sn-st sn-st--rose">{late.length}</span></div>
+          <ul className="sn-tasks">{late.slice(0, 5).map((t) => <TaskItem key={t.id} task={t} today={today} showLead />)}</ul>
+        </section>
+      )}
+      <section className="sn-bx" aria-label="Deze week">
+        <div className="sn-tblwrap">
+          <div className="sn-wk" aria-label="Acties per lead en per dag">
+            <div className="dh sn-wk__corner">Lead en fase</div>
+            {days.map((d, i) => (
+              <div key={d} className={`dh${d === today ? " today" : ""}`}>{DOW[i]}<b>{Number(d.slice(8))}</b></div>
+            ))}
+            {groups.map((g) => (
+              <Rows key={g.stage} label={<><span className={STATUS_PILLS[g.stage]}>{STATUS_LABELS[g.stage]}</span> {g.rows.length} {g.rows.length === 1 ? "lead" : "leads"}</>}>
+                {g.rows.map((l) => <Row key={l.id} name={l.name} href={`/app/leads/${l.id}`} tile={<SignalTile type={l.signals[0]} />} tasks={byLead.get(l.id) ?? []} days={days} today={today} />)}
+              </Rows>
+            ))}
+            {free.length > 0 && (
+              <Rows label={<span className="sn-st sn-st--grey">Zonder lead</span>}>
+                <Row name="Eigen taken" tile={<SignalTile type={undefined} />} tasks={free} days={days} today={today} />
+              </Rows>
+            )}
+          </div>
+        </div>
+        {inWeek.length === 0 && <p className="sn-empty-row">Geen acties in deze week. Maak op de pagina van een lead een stappenplan, of zet hieronder zelf een taak in je planning.</p>}
+        <div className="sn-foot"><AddTask leadId={null} defaultDay={days.includes(today) ? today : days[0]} label="Nieuwe actie" /></div>
+      </section>
+    </>
+  );
+}
+
+function Rows({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  return (<><div className="grp">{label}</div>{children}</>);
+}
+
+function Row({ name, href, tile, tasks, days, today }: { name: string; href?: string; tile: React.ReactNode; tasks: Task[]; days: string[]; today: string }) {
+  return (
+    <>
+      <div className="lead">{tile}{href ? <Link href={href} className="sn-wk__name">{name}</Link> : <b className="sn-wk__name">{name}</b>}</div>
+      {days.map((d) => (
+        <div key={d} className={d === today ? "today" : undefined}>
+          {tasks.filter((t) => t.dueOn === d).map((t) => {
+            const { Icon, tone } = KIND_LOOK[t.kind];
+            const cls = `sn-ev sn-ev--${t.doneAt ? "done" : tone}`;
+            const inner = <>{t.doneAt ? <Check aria-hidden="true" /> : <Icon aria-hidden="true" />}<span className="sn-ev__t">{t.title}</span></>;
+            return t.leadId
+              ? <Link key={t.id} href={`/app/leads/${t.leadId}#task-${t.id}`} className={cls} title={t.title}>{inner}</Link>
+              : <span key={t.id} className={cls} title={t.title}>{inner}</span>;
+          })}
+        </div>
+      ))}
+    </>
   );
 }

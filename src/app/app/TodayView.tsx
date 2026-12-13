@@ -1,29 +1,17 @@
 import Link from "next/link";
+import { Bookmark, Check, List, Sparkles, Users } from "lucide-react";
 import type { AgencyProfile } from "@/lib/agency-profile";
 import { SearchSentence } from "@/components/SearchSentence";
-import { SignalBadge, type SignalType } from "@/components/SignalBadge";
-import { Strength } from "@/components/Strength";
+import { Company, Dots, SignalPill } from "@/components/Pieces";
+import { SaveButton } from "@/components/SaveButton";
+import { Agenda } from "@/components/Agenda";
 import { euros, type PipelineCounts, type TodayLead } from "@/lib/dashboard";
 import type { SearchState } from "@/lib/discovery/status";
-import { TodayLeads } from "./TodayLeads";
-import { SearchControl } from "./SearchControl";
-import { TaskItem } from "@/components/tasks/TaskItem";
 import type { Task } from "@/lib/tasks/shape";
-
-// What each signal means, in the words an agency owner would use.
-const SIGNALS: { type: SignalType; text: string }[] = [
-  { type: "job", text: "Zoekt een marketeer of social media medewerker. Uitbesteden kan sneller zijn." },
-  { type: "speed", text: "Heeft een website die traag is, niet werkt op de telefoon of geen beveiligde verbinding heeft." },
-  { type: "seo", text: "Is slecht vindbaar in Google: geen omschrijving, geen hoofdkop of geen sitemap." },
-  { type: "grow", text: "Opent een nieuwe vestiging, neemt mensen aan of verhuist." },
-  { type: "tender", text: "Een gemeente of instelling die marketingwerk uitbesteedt." },
-  { type: "video", text: "Heeft geen video op de website en geen YouTube- of TikTok-kanaal." },
-  { type: "social", text: "Linkt op de website niet of nauwelijks naar social media." },
-];
-
+import { SearchControl } from "./SearchControl";
 
 type Props = {
-  date: string; greeting: string; firstName: string; justOnboarded: boolean;
+  date: string; greeting: string; firstName: string; justOnboarded: boolean; newPassword?: boolean;
   leads: TodayLead[]; pipeline: PipelineCounts; region: string; profile: AgencyProfile;
   search: SearchState; perSearch: number; todo: { tasks: Task[]; more: number; today: string };
 };
@@ -31,104 +19,102 @@ type Props = {
 const foundOn = (iso: string) =>
   new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long", timeZone: "Europe/Amsterdam" }).format(new Date(iso));
 
-// The Vandaag screen. All numbers come from the page; with no data it shows zeros and an explanation.
-export function TodayView({ date, greeting, firstName, justOnboarded, leads, pipeline, region, profile, search, perSearch, todo }: Props) {
-  const top = leads[0];
+// Vandaag: four real numbers, this week's companies and this week's tasks. Nothing is made up:
+// with no data the numbers are 0 and the boxes explain what happens next.
+export function TodayView({ date, greeting, firstName, justOnboarded, newPassword, leads, pipeline, region, profile, search, perSearch, todo }: Props) {
+  const found = search.lastFound ? `Seinlo vond op ${foundOn(search.lastFound.finishedAt)} ${leads.length} ${leads.length === 1 ? "bedrijf" : "bedrijven"} voor je${region ? ` in ${region}` : ""}.` : "Seinlo zoekt nog geen bedrijven voor je: start hiernaast je eerste zoekronde.";
   return (
-    <div className="sn-today">
-      <div className="sn-today__main">
-        <header className="sn-today__head">
-          <p className="sn-body sn-muted">{date}</p>
-          <h1 className="sn-display-l">{greeting}{firstName ? `, ${firstName}` : ""}</h1>
-        </header>
-        {justOnboarded && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen. Druk op de knop hieronder, dan zoekt Seinlo je eerste bedrijven.</p>}
+    <>
+      <div className="sn-head">
+        <div className="sn-head__text">
+          <h1 className="sn-h1">{greeting}{firstName ? `, ${firstName}` : ""}</h1>
+          <p className="sn-sub">{date}. {found}</p>
+        </div>
+        <div className="sn-head__actions">
+          <Link href="/app/leads" className="sn-pbtn sn-pbtn--ink"><List aria-hidden="true" />Alle leads</Link>
+        </div>
+      </div>
+      {newPassword && <p className="sn-notice sn-notice--ok" role="status">Je nieuwe wachtwoord is opgeslagen.</p>}
+      {justOnboarded && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen. Start hieronder je eerste zoekronde.</p>}
 
-        <section className="sn-pulse sn-today__pulse" aria-label="Nieuwe bedrijven">
-          <svg className="sn-today__shapes" viewBox="0 0 132 132" aria-hidden="true">
-            <rect className="job" x="6" y="6" width="50" height="50" rx="12" />
-            <circle className="seo" cx="66" cy="66" r="12" />
-            <path className="grow" d="M126 6 A26 26 0 0 0 126 58 Z" />
-            <path className="speed" d="M4 128 L4 76 A52 52 0 0 1 56 128 Z" />
-            <path className="tender" d="M76 76 L128 76 A52 52 0 0 1 76 128 Z" />
-          </svg>
-          <p className="sn-pulse__big">{leads.length}</p>
-          <p className="sn-today__pulse-text">
-            {leads.length === 1 ? "nieuw bedrijf" : "nieuwe bedrijven"}
-            {region ? ` in ${region}` : ""}
-            {search.lastFound ? `, gevonden op ${foundOn(search.lastFound.finishedAt)}.` : "."}
-          </p>
-          {search.lastFound?.focus && <p className="sn-today__search-note">Je zocht op: {search.lastFound.focus}</p>}
-          <SearchControl state={search} perSearch={perSearch} />
-        </section>
+      <section className="sn-kpis" aria-label="Je cijfers">
+        <Kpi g="g-blue" Icon={Sparkles} num={String(leads.length)} label="Nieuwe leads deze week" />
+        <Kpi g="g-peach" Icon={Bookmark} num={String(pipeline.saved)} label="Bewaard om te benaderen" />
+        <Kpi g="g-rose" Icon={Users} num={String(pipeline.meeting)} label={pipeline.meeting === 1 ? "Lead in gesprek" : "Leads in gesprek"} />
+        <Kpi g="g-mint" Icon={Check} num={euros(pipeline.wonCents)} label="Gewonnen via Seinlo" delta={pipeline.won > 0 ? `${pipeline.won} ${pipeline.won === 1 ? "klant" : "klanten"}` : undefined} />
+      </section>
 
-        <section className="sn-stack sn-stack--s" aria-labelledby="h-leads">
-          <div className="sn-section"><h2 id="h-leads" className="sn-section__title">Bedrijven van deze week</h2><Link href="/app/leads" className="sn-link sn-body-s">Alle leads</Link></div>
+      <div className="sn-duo">
+        <section className="sn-bx" aria-labelledby="h-leads">
+          <div className="sn-bx__head">
+            <h2 id="h-leads" className="sn-bx__title">Nieuwe leads voor jou</h2>
+            {leads.length > 6 && <Link href="/app/leads" className="sn-pbtn sn-pbtn--soft">Alle {leads.length} bekijken</Link>}
+          </div>
           {leads.length > 0 ? (
-            <TodayLeads leads={leads} />
+            <div className="sn-tblwrap">
+              <table className="sn-tbl">
+                <thead><tr><th scope="col">Bedrijf</th><th scope="col">Signaal</th><th scope="col" className="hide-s">Waarom nu</th><th scope="col">Match</th><th scope="col"><span className="sn-visually-hidden">Acties</span></th></tr></thead>
+                <tbody>
+                  {leads.slice(0, 6).map((l) => (
+                    <tr key={l.id}>
+                      <td><Link href={`/app/leads/${l.id}`} className="sn-co"><Company type={l.signals[0]} name={l.name} sub={l.place} /></Link></td>
+                      <td>{l.signals[0] ? <SignalPill type={l.signals[0]} /> : <span className="muted">Geen</span>}</td>
+                      <td className="cut hide-s" title={l.reason}>{l.reason}</td>
+                      <td><Dots score={l.score} /></td>
+                      <td className="act"><span className="sn-hz"><SaveButton leadId={l.id} status={l.status} /><Link href={`/app/leads/${l.id}`} className="sn-pbtn sn-pbtn--line">Bekijk</Link></span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="sn-today__waiting">
-              <p className="sn-body sn-muted">Elk bedrijf krijgt een score, een reden in gewone taal en een eerste bericht dat je kunt aanpassen. Seinlo let op deze signalen en kiest alleen bedrijven met een signaal dat past bij je diensten:</p>
-              <ul className="sn-list sn-today__signals">
-                {SIGNALS.map((s) => (
-                  <li key={s.type} className="sn-row sn-today__signal">
-                    <span className="sn-today__badge"><SignalBadge type={s.type} /></span>
-                    <span className="sn-body-s">{s.text}</span>
-                  </li>
-                ))}
-              </ul>
+            <div className="sn-empty">
+              <p className="sn-empty__title">Je eerste leads komen hier</p>
+              <p className="sn-empty__text">Na je zoekronde zie je hier de bedrijven van deze week, met de reden waarom nu en hoe goed ze bij je passen.</p>
             </div>
           )}
         </section>
 
-        <section className="sn-stack sn-stack--s" aria-labelledby="h-pipe">
-          <div className="sn-section"><h2 id="h-pipe" className="sn-section__title">Je pijplijn</h2><Link href="/app/pijplijn" className="sn-link sn-body-s">Open pijplijn</Link></div>
-          <div className="sn-stats">
-            <Stat dot="signal" label="Nieuw" value={String(pipeline.new)} />
-            <Stat dot="sun" label="Benaderd" value={String(pipeline.contacted)} />
-            <Stat dot="rose" label="Gesprek" value={String(pipeline.meeting)} />
-            <Stat dot="mint" label="Gewonnen" value={euros(pipeline.wonCents)} note={`${pipeline.won} ${pipeline.won === 1 ? "klant" : "klanten"}`} />
-          </div>
-        </section>
-      </div>
-
-      <aside className="sn-today__rail" aria-label="Je taken en zoekopdracht">
-        {todo.tasks.length > 0 && (
-          <section className="sn-card sn-stack sn-stack--s sn-today__tasks" aria-labelledby="h-todo">
-            <div className="sn-section"><h2 id="h-todo" className="sn-section__title">Te doen vandaag</h2><Link href="/app/planning" className="sn-link sn-body-s">Planning</Link></div>
-            <ul className="sn-tasks">{todo.tasks.map((t) => <TaskItem key={t.id} task={t} today={todo.today} showLead />)}</ul>
-            {todo.more > 0 && <p className="sn-body-s sn-muted">En nog {todo.more} in je <Link href="/app/planning" className="sn-link">planning</Link>.</p>}
+        <div className="sn-col">
+          <section className="sn-bx sn-glow g-mix" aria-labelledby="h-search">
+            <div className="sn-bx__head"><h2 id="h-search" className="sn-bx__title">Zoekronde van deze week</h2></div>
+            <SearchSentence profile={profile} className="sn-today__search" />
+            {search.lastFound?.focus && <p className="sn-body-s sn-muted">Vorige keer zocht je op: {search.lastFound.focus}</p>}
+            <SearchControl state={search} perSearch={perSearch} />
+            <Link href="/app/profiel#diensten" className="sn-link">Zoekprofiel aanpassen</Link>
           </section>
-        )}
-        {top && (
-          <article className="sn-lead">
-            <div className="sn-lead__top">
-              <div>
-                <p className="sn-body-s sn-muted">Beste lead van deze week</p>
-                <h2 className="sn-lead__name"><Link href={`/app/leads/${top.id}`} className="sn-board__link">{top.name}</Link></h2>
-                {top.place && <p className="sn-lead__place">{top.place}</p>}
-              </div>
-              <Strength score={top.score} hot />
+
+          <section className="sn-bx" aria-labelledby="h-week">
+            <div className="sn-bx__head">
+              <h2 id="h-week" className="sn-bx__title">Deze week</h2>
+              <Link href="/app/planning" className="sn-pbtn sn-pbtn--soft">Planning</Link>
             </div>
-            {top.signals.length > 0 && <div className="sn-chips">{top.signals.map((s) => <SignalBadge key={s} type={s} />)}</div>}
-            <p className="sn-lead__why">{top.reason}</p>
-          </article>
-        )}
-        <section className="sn-today__search-card" aria-labelledby="h-search">
-          <h2 id="h-search" className="sn-section__title">Hier zoekt Seinlo naar</h2>
-          <SearchSentence profile={profile} className="sn-today__search" />
-          <Link href="/app/welkom" className="sn-btn sn-btn--secondary sn-btn--small">Profiel aanpassen</Link>
-        </section>
-      </aside>
-    </div>
+            {todo.tasks.length > 0 ? (
+              <>
+                <Agenda tasks={todo.tasks} today={todo.today} />
+                {todo.more > 0 && <p className="sn-body-s sn-muted">En nog {todo.more} in je <Link href="/app/planning" className="sn-link">planning</Link>.</p>}
+              </>
+            ) : (
+              <p className="sn-body-s sn-muted">Geen acties deze week. Open een lead en maak een stappenplan, dan staan de stappen hier.</p>
+            )}
+          </section>
+        </div>
+      </div>
+    </>
   );
 }
 
-function Stat({ dot, label, value, note }: { dot: string; label: string; value: string; note?: string }) {
+function Kpi({ g, Icon, num, label, delta }: { g: string; Icon: typeof Check; num: string; label: string; delta?: string }) {
   return (
-    <div className="sn-stat">
-      <span className="sn-stat__label"><span className={`sn-dot${dot === "signal" ? "" : ` sn-dot--${dot}`}`} aria-hidden="true" />{label}</span>
-      <span className="sn-stat__value">{value}</span>
-      {note && <span className="sn-stat__note">{note}</span>}
+    <div className={`sn-kpi ${g}`}>
+      <div className="sn-kpi__top">
+        <span className="sn-kpi__ico" aria-hidden="true"><Icon size={18} strokeWidth={2} /></span>
+        {delta && <span className="sn-delta">{delta}</span>}
+      </div>
+      <div>
+        <p className="sn-kpi__num">{num}</p>
+        <p className="sn-kpi__lab">{label}</p>
+      </div>
     </div>
   );
 }

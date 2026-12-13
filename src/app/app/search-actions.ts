@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
+import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,6 +35,7 @@ export async function startSearch(focus?: string): Promise<{ ok: boolean; messag
   if (wish.length > MAX_FOCUS) return { ok: false, message: `Houd je focus kort: hooguit ${MAX_FOCUS} tekens.` };
   const { user, agency } = await getSession();
   if (!agency) return { ok: false, message: "Je account hoort nog niet bij een bureau." };
+  if (!accessFor(agency).active) return { ok: false, message: LOCKED_MESSAGE };
   const db = await createClient();
   const { data: profile } = await db.from("agency_profiles").select("onboarded_at").eq("agency_id", agency.id).maybeSingle();
   if (!profile?.onboarded_at) return { ok: false, message: "Vul eerst je bureauprofiel in, dan weet Seinlo waar het naar moet zoeken." };

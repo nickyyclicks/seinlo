@@ -12,6 +12,7 @@ import { getLeadDetail } from "@/lib/leads";
 import { CLAUDE_MODEL } from "@/lib/ai/claude";
 import { buildFacts } from "@/lib/outreach/facts";
 import { limitsFor } from "@/lib/plans";
+import { accessFor, LOCKED_MESSAGE } from "@/lib/access";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { DealPlanError, writeDealPlan } from "@/lib/tasks/deal-plan";
@@ -37,6 +38,7 @@ export async function generateDealPlan(leadId: string): Promise<ActionResult> {
   if (!Id.safeParse(leadId).success) return fail("Deze lead bestaat niet.");
   const { user, fullName, agency } = await getSession();
   if (!agency) return fail("Je account hoort nog niet bij een bureau.");
+  if (!accessFor(agency).active) return fail(LOCKED_MESSAGE);
   if (!hasEnv("ANTHROPIC_API_KEY")) return fail("Het maken van stappenplannen is nog niet ingesteld.");
 
   const db = await createClient();
