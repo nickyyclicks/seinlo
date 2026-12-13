@@ -25,6 +25,7 @@ function applyAnalysis(p: ProfileInput, a: Done): ProfileInput {
     tone: r.tone_of_voice.text,
     default_formality: r.tone_of_voice.formality,
     ideal_clients: r.ideal_customers.description,
+    problems_solved: r.ideal_customers.problems_solved || p.problems_solved,
     ideal_sectors: r.ideal_customers.sectors,
     buyer_types: r.ideal_customers.buyer_types?.length ? r.ideal_customers.buyer_types : p.buyer_types,
     ideal_sizes: r.ideal_customers.sizes,
