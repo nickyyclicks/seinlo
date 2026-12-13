@@ -50,7 +50,7 @@ export function searchBrief(profile: AgencyProfile, agencyName: string, want: nu
     exclude.length ? exclude.join(", ") : "geen",
     "",
     "11. Opdracht",
-    `Geef zo veel mogelijk nieuwe potentiële klanten, het liefst ${want}, met hooguit ${MAX_SEARCHES} zoekopdrachten. Seinlo controleert daarna zelf elk bedrijf, dus een lange lijst met echte bedrijfswebsites is beter dan een korte. Zet de best passende bovenaan. Twijfel je of een echt bedrijf goed past, neem het dan op als exploratory met een lagere match_score in plaats van het weg te laten. Zoek naar directe, gerelateerde en verkennende matches. Een lege lijst is bijna nooit het goede antwoord.`,
+    `Bedenk tot ${want} leads voor dit bureau die passen bij zijn diensten, met hooguit ${MAX_SEARCHES} zoekopdrachten. Zet de best passende bovenaan.`,
   ].filter((l) => l !== null).join("\n").replace(/\n{3,}/g, "\n\n");
 }
 

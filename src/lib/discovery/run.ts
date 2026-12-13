@@ -28,7 +28,7 @@ import { readCompanySite } from "./site";
 // Only those companies and the ones that passed the check are stored; rejected websites are kept for
 // 90 days as a web address and a reason only, so they are not suggested again.
 
-const CANDIDATES = 40;
+const CANDIDATES = 20;
 const SKIP_DAYS = 90;
 
 export type StartResult = { ok: true; runId: string } | { ok: false; message: string };
@@ -50,7 +50,7 @@ export async function claimSearch(agencyId: string, userId: string): Promise<Sta
 
 type Stats = {
   candidates: number; checked: number; passed: number; rejected: Partial<Record<CheckRejection | "al bekend" | "niet benaderen" | "ongeldige gegevens", number>>;
-  searches: number; inputTokens: number; outputTokens: number; leads: number;
+  searches: number; inputTokens: number; outputTokens: number; leads: number; answer?: string; fromMemory?: number;
 };
 
 export async function runSearch(runId: string, agencyId: string): Promise<void> {
@@ -68,7 +68,7 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
     const { data: run } = await db.from("discovery_runs").select("focus").eq("id", runId).maybeSingle();
     const exclude = await knownDomains(db, agencyId);
     const found = await findCandidates({ profile, agencyName: String(agency.name), want: CANDIDATES, exclude: [...exclude], focus: (run?.focus as string | null) ?? null });
-    Object.assign(stats, { searches: found.searches, inputTokens: found.inputTokens, outputTokens: found.outputTokens, candidates: found.candidates.length });
+    Object.assign(stats, { searches: found.searches, inputTokens: found.inputTokens, outputTokens: found.outputTokens, candidates: found.candidates.length, fromMemory: found.fromMemory, answer: found.answer });
 
     const sites = new Map<string, SitePage[]>();
     const matches = new Map<string, BuyerMatch>();
