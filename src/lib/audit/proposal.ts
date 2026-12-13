@@ -6,8 +6,9 @@
 import { numbersIn } from "@/lib/outreach/check";
 import type { AuditResult } from "./build";
 
-export type ProposalFinding = { title: string; seen: string; meaning: string; url: string | null };
-export type ProposalOffer = { service: string; approach: string };
+// imageKey points to a picture the agency added in the editor (in `images`).
+export type ProposalFinding = { title: string; seen: string; meaning: string; url: string | null; imageKey?: string | null };
+export type ProposalOffer = { service: string; approach: string; imageKey?: string | null };
 
 export type ProposalResult = {
   version: 2;
@@ -22,6 +23,9 @@ export type ProposalResult = {
   nextStep: string;
   // Only for agencies that sell website or SEO work: the measured technical check.
   technical: AuditResult | null;
+  // Set by the editor: pictures the agency added (hero replaces the screenshot at the top), and when it last edited.
+  images?: Record<string, string>;
+  editedAt?: string;
 };
 
 type Raw = {

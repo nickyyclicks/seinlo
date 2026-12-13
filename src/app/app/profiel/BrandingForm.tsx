@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { ImageUp, Trash2 } from "lucide-react";
+import { useActionState, useEffect, useState } from "react";
+import { Check, ImageUp, Trash2 } from "lucide-react";
+import { DoneToast, Spinner } from "@/components/Feedback";
 import { brandColor, MAX_LOGO_BYTES } from "@/lib/audit/brand";
 import { saveBranding, type BrandState } from "./actions";
 
@@ -13,6 +14,9 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
   const [logoData, setLogoData] = useState<string | null>(logo);
   const [logoField, setLogoField] = useState("keep");
   const [logoError, setLogoError] = useState<string | null>(null);
+  const [stamp, setStamp] = useState(0);
+  useEffect(() => { if (state.saved) { setStamp(Date.now()); setLogoField("keep"); } }, [state]);
+  const unsaved = logoField !== "keep";
 
   const pick = (file: File | undefined) => {
     setLogoError(null);
@@ -31,7 +35,6 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
   return (
     <form action={action} className="sn-card sn-stack sn-stack--s">
       {state.error && <p className="sn-notice sn-notice--error" role="alert">{state.error}</p>}
-      {state.saved && !pending && <p className="sn-notice sn-notice--ok" role="status">Je huisstijl is opgeslagen.</p>}
 
       <div className="sn-field">
         <span className="sn-field__label">Logo</span>
@@ -53,7 +56,7 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
         </div>
         <input type="hidden" name="logo_data" value={logoField} />
         <span className={`sn-field__hint${logoError ? " sn-field__hint--error" : ""}`} role={logoError ? "alert" : undefined}>
-          {logoError ?? "PNG, JPG of WebP, maximaal 300 kB. Een liggend logo op een lichte achtergrond werkt het best."}
+          {logoError ?? (unsaved ? "Nog niet opgeslagen: druk onderaan op Huisstijl opslaan." : "PNG, JPG of WebP, maximaal 300 kB. Een liggend logo op een lichte achtergrond werkt het best.")}
         </span>
       </div>
 
@@ -78,9 +81,11 @@ export function BrandingForm({ color, logo, email, phone, website, agencyName }:
         <input id="contact_phone" name="contact_phone" type="tel" className="sn-input" defaultValue={phone} maxLength={40} placeholder="050 123 45 67" />
         <span className="sn-field__hint">Deze gegevens staan onderaan elk voorstel, zodat de ontvanger je kan bereiken.</span>
       </div>
-      <div>
-        <button className="sn-btn sn-btn--secondary sn-btn--small" disabled={pending}>{pending ? "Opslaan…" : "Huisstijl opslaan"}</button>
+      <div className="sn-formfoot">
+        <button className="sn-pbtn" disabled={pending}>{pending ? <><Spinner />Bezig met opslaan</> : "Huisstijl opslaan"}</button>
+        {state.saved && !pending && !unsaved && <span className="sn-saved-inline"><Check aria-hidden="true" />Opgeslagen</span>}
       </div>
+      <DoneToast stamp={stamp} text="Je huisstijl is opgeslagen" />
     </form>
   );
 }

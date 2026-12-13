@@ -53,7 +53,8 @@ q = await as("authenticated", u, `select count(*)::int n from audit_views where 
 q.rows[0].n === 1 ? ok("member sees the views of their own check") : bad("views read");
 q = await as("authenticated", u2, `select count(*)::int n from audit_views`);
 q.rows[0].n === 0 ? ok("other agency cannot see the views") : bad("cross views");
-try { await as("authenticated", u, `update audits set results='{}' where id=$1`, [a1]); bad("edit results"); } catch { ok("measurements cannot be changed afterwards"); }
+q = await as("authenticated", u, `update audits set results=results where id=$1 returning id`, [a1]); q.rows.length === 1 ? ok("members can edit the texts of their audit") : bad("edit results");
+try { await as("authenticated", u, `update audits set url='https://ander.nl' where id=$1`, [a1]); bad("edit url"); } catch { ok("the address of an audit cannot be changed"); }
 q = await as("authenticated", u, `update agency_profiles set brand_color='#1F6F5C', contact_email='hallo@x.nl', contact_phone='050 1234567', logo_data='data:image/png;base64,iVBORw0KGgo=' where agency_id=$1 returning brand_color`, [ag]);
 q.rows[0]?.brand_color === "#1F6F5C" ? ok("member saves logo, colour and contact details") : bad("branding");
 try { await as("authenticated", u, `update agency_profiles set logo_data='data:image/svg+xml;base64,PHN2Zz4=' where agency_id=$1`, [ag]); bad("svg logo"); } catch { ok("SVG logos are refused"); }

@@ -1,15 +1,18 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { DoneToast, Spinner } from "@/components/Feedback";
+import { useActionState, useEffect, useState } from "react";
 import { saveWritingStyle, type StyleState } from "./actions";
 
 export function WritingStyleForm({ tone, sample, formality }: { tone: string; sample: string; formality: "je" | "u" }) {
   const [state, action, pending] = useActionState<StyleState, FormData>(saveWritingStyle, {});
+  const [stamp, setStamp] = useState(0);
+  useEffect(() => { if (state.saved) setStamp(Date.now()); }, [state]);
   const [form, setForm] = useState<"je" | "u">(formality);
   return (
     <form action={action} className="sn-card sn-stack sn-stack--s">
       {state.error && <p className="sn-notice sn-notice--error" role="alert">{state.error}</p>}
-      {state.saved && !pending && <p className="sn-notice sn-notice--ok" role="status">Je schrijfstijl is opgeslagen.</p>}
+      <DoneToast stamp={stamp} text="Je schrijfstijl is opgeslagen" />
       <div className="sn-field">
         <span className="sn-field__label" id="formality-label">Hoe spreek je bedrijven meestal aan?</span>
         <div className="sn-seg" role="group" aria-labelledby="formality-label">
@@ -30,7 +33,7 @@ export function WritingStyleForm({ tone, sample, formality }: { tone: string; sa
         <span className="sn-field__hint">Seinlo volgt je zinslengte en woordkeus, maar neemt geen inhoud over. Laat namen en gegevens van anderen weg.</span>
       </div>
       <div>
-        <button className="sn-btn sn-btn--secondary sn-btn--small" disabled={pending}>{pending ? "Opslaan…" : "Schrijfstijl opslaan"}</button>
+        <button className="sn-pbtn" disabled={pending}>{pending ? <><Spinner />Bezig met opslaan</> : "Schrijfstijl opslaan"}</button>
       </div>
     </form>
   );

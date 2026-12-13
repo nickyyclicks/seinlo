@@ -18,12 +18,15 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
   const we = agency.name || "Wij";
   const hasContact = agency.email || agency.phone || agency.website;
   const t = result.technical;
+  const images = result.images ?? {};
+  const hero = images.hero ?? null;
+  const hasShots = !hero && !!(screenshots.desktop || screenshots.mobile);
 
   return (
     <div className="sn-ac" style={style}>
       {member && (
         <p className="sn-ac-preview" role="note">
-          Zo ziet de ontvanger dit voorstel. Jouw eigen bezoeken tellen niet mee. <Link href="/app/websitechecks">Terug naar Seinlo</Link>
+          Zo ziet de ontvanger dit voorstel. Jouw eigen bezoeken tellen niet mee. <Link href={`/app/websitechecks/${audit.id}`}>Bewerk dit voorstel</Link> of <Link href="/app/websitechecks">ga terug naar Seinlo</Link>
         </p>
       )}
 
@@ -40,12 +43,33 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
       </header>
 
       <main className="sn-ac-wrap sn-ac-main">
-        <section className="sn-ac-hero sn-glow g-mix" aria-labelledby="ac-title">
+        <section className={`sn-ac-hero${hero || hasShots ? "" : " sn-ac-hero--solo"}`} aria-labelledby="ac-title">
           <div className="sn-ac-hero__text">
             <p className="sn-ac-top__meta">Voor {subject}</p>
             <h1 id="ac-title" className="sn-ac-hero__title">{result.title}</h1>
             <p className="sn-ac-hero__lead">{result.intro}</p>
           </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {hero && <img className="sn-ac-hero__img" src={hero} alt="" />}
+          {hasShots && (
+            <figure className="sn-ac-shots">
+              <div className="sn-ac-shots__stage">
+                {screenshots.desktop && (
+                  <div className="sn-ac-shots__desktop">
+                    <span className="sn-ac-shots__bar" aria-hidden="true"><i /><i /><i /></span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={screenshots.desktop} alt={`De homepage van ${host} op een computer`} />
+                  </div>
+                )}
+                {screenshots.mobile && (
+                  <div className="sn-ac-shots__mobile">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={screenshots.mobile} alt={`De homepage van ${host} op een telefoon`} />
+                  </div>
+                )}
+              </div>
+            </figure>
+          )}
         </section>
 
         <section className="sn-ac-section" aria-labelledby="ac-seen">
@@ -55,13 +79,15 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
           </p>
           <ol className="sn-ac-recs">
             {result.findings.map((f, i) => (
-              <li key={f.title} className="sn-ac-rec">
+              <li key={`${i}-${f.title}`} className="sn-ac-rec">
                 <span className="sn-ac-rec__nr" aria-hidden="true">{i + 1}</span>
                 <div className="sn-ac-rec__body">
                   <h3 className="sn-ac-rec__title">{f.title}</h3>
                   <p>{f.seen}</p>
                   <p><strong>Wat dit kan betekenen:</strong> {f.meaning}</p>
                   {f.url && <p><a href={f.url} target="_blank" rel="noopener noreferrer nofollow">Bekijk de pagina</a></p>}
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {f.imageKey && images[f.imageKey] && <img className="sn-ac-media" src={images[f.imageKey]} alt="" />}
                 </div>
               </li>
             ))}
@@ -71,10 +97,12 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
         <section className="sn-ac-section" aria-labelledby="ac-offer">
           <h2 id="ac-offer" className="sn-ac-h2">{u ? "Wat we voor u kunnen doen" : "Wat we voor jullie kunnen doen"}</h2>
           <div className="sn-ac-groups">
-            {result.offer.map((o) => (
-              <div key={o.service} className="sn-ac-group">
+            {result.offer.map((o, i) => (
+              <div key={`${i}-${o.service}`} className="sn-ac-group">
                 <h3 className="sn-ac-group__title">{o.service}</h3>
                 <p>{o.approach}</p>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {o.imageKey && images[o.imageKey] && <img className="sn-ac-media" src={images[o.imageKey]} alt="" />}
               </div>
             ))}
           </div>
@@ -89,26 +117,6 @@ export function ProposalReport({ audit, result, member }: { audit: PublicAudit; 
               <Score label="Snelheid op een computer" value={t.scores.desktop} note="Google Lighthouse, computer" />
               <Score label="Vindbaarheid" value={t.scores.seo} note="Google Lighthouse, basis-SEO" />
             </div>
-            {(screenshots.desktop || screenshots.mobile) && (
-              <figure className="sn-ac-shots">
-                <div className="sn-ac-shots__stage">
-                  {screenshots.desktop && (
-                    <div className="sn-ac-shots__desktop">
-                      <span className="sn-ac-shots__bar" aria-hidden="true"><i /><i /><i /></span>
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={screenshots.desktop} alt={`De homepage van ${host} op een computer`} />
-                    </div>
-                  )}
-                  {screenshots.mobile && (
-                    <div className="sn-ac-shots__mobile">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={screenshots.mobile} alt={`De homepage van ${host} op een telefoon`} />
-                    </div>
-                  )}
-                </div>
-                <figcaption className="sn-ac-shots__caption">Schermafbeeldingen gemaakt tijdens de meting door Google Lighthouse.</figcaption>
-              </figure>
-            )}
           </section>
         )}
 

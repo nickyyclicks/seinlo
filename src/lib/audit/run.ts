@@ -60,3 +60,10 @@ export async function runAudit(input: string): Promise<{ result: AuditResult; sc
     screenshots: { mobile: mobile?.screenshot ?? null, desktop: desktop?.screenshot ?? null },
   };
 }
+
+// Only the screenshots of the homepage (phone and computer), for proposals without the technical check.
+export async function screenshotsOf(url: string): Promise<Screenshots> {
+  const key = process.env.PAGESPEED_API_KEY || undefined;
+  const [mobile, desktop] = await Promise.all([pagespeed(url, "mobile", key), pagespeed(url, "desktop", key)]);
+  return { mobile: mobile?.screenshot ?? null, desktop: desktop?.screenshot ?? null };
+}

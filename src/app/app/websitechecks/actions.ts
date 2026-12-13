@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { runAudit } from "@/lib/audit/run";
+import { runAudit, screenshotsOf, type Screenshots } from "@/lib/audit/run";
 import { getLeadDetail, type LeadDetail } from "@/lib/leads";
 import { PROFILE_COLUMNS, profileFromRow } from "@/lib/agency-profile";
 import { ensureSignalFit } from "@/lib/ai/signal-fit";
@@ -94,6 +94,10 @@ export async function createAudit(input: { url?: string; leadId?: string }): Pro
     t.recommendations.forEach((r, i) => facts.push({ id: `T${i + 3}`, text: `Verbeterpunt uit de meting: ${r.title}. ${r.why}` }));
   }
 
+  // A picture of the homepage for the top of the proposal, made while the text is written.
+  const none: Screenshots = { mobile: null, desktop: null };
+  const shots = technical ? Promise.resolve(technical.screenshots) : screenshotsOf(site.finalUrl).catch(() => none);
+
   let proposal;
   try {
     proposal = await writeProposal({
@@ -116,7 +120,7 @@ export async function createAudit(input: { url?: string; leadId?: string }): Pro
       company_name: companyName,
       results: proposal,
       quick_wins: proposal.offer,
-      screenshots: technical?.screenshots ?? { mobile: null, desktop: null },
+      screenshots: await shots,
       created_by: user.id,
     })
     .select("id, public_token")

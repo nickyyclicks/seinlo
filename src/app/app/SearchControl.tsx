@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { DoneToast, Spinner } from "@/components/Feedback";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Search } from "lucide-react";
 import type { SearchState } from "@/lib/discovery/status";
@@ -18,6 +19,15 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
   const [started, setStarted] = useState(false);
   const [focus, setFocus] = useState("");
   const busy = state.running || (started && !state.lastProblem && !error);
+  // When a search finishes while this page is open, say so clearly.
+  const seen = useRef(state.lastFound?.id ?? null);
+  const [done, setDone] = useState<{ at: number; leads: number } | null>(null);
+  useEffect(() => {
+    const id = state.lastFound?.id ?? null;
+    if (id && id !== seen.current) setDone({ at: Date.now(), leads: state.lastFound?.leads ?? 0 });
+    seen.current = id;
+  }, [state.lastFound]);
+  const doneText = done ? (done.leads === 1 ? "Klaar: 1 nieuw bedrijf gevonden" : `Klaar: ${done.leads} nieuwe bedrijven gevonden`) : "";
 
   useEffect(() => {
     if (!state.running && !started) return;
@@ -48,14 +58,17 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
 
   if (busy) {
     return (
-      <p className="sn-today__search-note" role="status">
-        Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt een paar minuten; je mag deze pagina sluiten.
+      <p className="sn-today__search-note sn-busy" role="status">
+        <Spinner />
+        <span>Seinlo zoekt nu naar bedrijven die bij je passen en controleert ze op hun eigen website. Dat duurt een paar minuten; je mag deze pagina sluiten.</span>
       </p>
     );
   }
 
   return (
     <div className="sn-today__search-action">
+      <DoneToast stamp={done?.at ?? null} text={doneText} />
+      {done && <p className="sn-notice sn-notice--ok" role="status">{doneText}. Je ziet ze bij Nieuwe leads en op de pagina Leads.</p>}
       {state.lastProblem && (
         <p className="sn-notice sn-notice--error" role="status">
           {state.lastProblem.status === "empty"
@@ -77,8 +90,8 @@ export function SearchControl({ state, perSearch }: { state: SearchState; perSea
             <p id="search-focus-hint" className="sn-field__hint">Leeg laten? Dan zoekt Seinlo op je bureauprofiel.</p>
           </div>
           <button type="button" className="sn-btn sn-btn--primary" onClick={search} disabled={pending}>
-            <Search strokeWidth={2} aria-hidden="true" />
-            {pending ? "Bezig met starten" : `Zoek ${perSearch} nieuwe bedrijven`}
+            {!pending && <Search strokeWidth={2} aria-hidden="true" />}
+            {pending ? <><Spinner />Bezig met starten</> : `Zoek ${perSearch} nieuwe bedrijven`}
           </button>
           <p className="sn-today__search-note">Eén keer per week. Seinlo zoekt op het web en controleert elk bedrijf op zijn eigen website: KVK-nummer, adres en geen eenmanszaak.</p>
         </>

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Check, Copy, ExternalLink, Eye, FileText, Globe, Plus, Search, Trash2 } from "lucide-react";
+import { Check, Copy, ExternalLink, Eye, FileText, Globe, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { DoneToast, Spinner } from "@/components/Feedback";
 import { dayText } from "@/lib/leads-shared";
 import type { AuditListItem } from "@/lib/audit/store";
 import { createAudit, deleteAudit } from "./actions";
@@ -36,6 +37,8 @@ export function AuditsView({ audits, origin, brandingDone }: { audits: AuditList
   const [q, setQ] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [created, setCreated] = useState<string | null>(null);
+  const [createdId, setCreatedId] = useState<string | null>(null);
+  const [doneAt, setDoneAt] = useState(0);
   const [running, start] = useTransition();
   const [, startDelete] = useTransition();
 
@@ -48,6 +51,8 @@ export function AuditsView({ audits, origin, brandingDone }: { audits: AuditList
       if (!res.ok) return setError(res.message);
       setUrl("");
       setCreated(`${origin}/check/${res.token}`);
+      setCreatedId(res.id);
+      setDoneAt(Date.now());
       router.refresh();
     });
   };
@@ -86,20 +91,22 @@ export function AuditsView({ audits, origin, brandingDone }: { audits: AuditList
             <div className="sn-auditform">
               <input id="audit-url" className="sn-input" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="bijvoorbeeld bakkerijjansen.nl" maxLength={300} required disabled={running} autoFocus={audits.length > 0} />
               <button className="sn-pbtn sn-pbtn--ink sn-pbtn--lg" disabled={running || !url.trim()}>
-                <FileText aria-hidden="true" />
-                {running ? "Bezig met het voorstel…" : "Maak audit en voorstel"}
+                {running ? <Spinner /> : <FileText aria-hidden="true" />}
+                {running ? "Bezig met het voorstel" : "Maak audit en voorstel"}
               </button>
             </div>
             <span className="sn-field__hint" aria-live="polite">
               {running ? "Seinlo leest de website en schrijft het voorstel. Dat duurt meestal 30 tot 90 seconden." : "Seinlo leest de website van het bedrijf en koppelt wat het ziet aan jouw diensten."}
             </span>
           </div>
+          <DoneToast stamp={doneAt} text="Het voorstel staat klaar" />
           {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
           {created && (
             <div className="sn-notice sn-notice--ok sn-auditdone" role="status">
               <span>Het voorstel staat klaar.</span>
               <span className="sn-auditdone__actions">
                 <a className="sn-pbtn sn-pbtn--line" href={created} target="_blank" rel="noopener noreferrer"><ExternalLink aria-hidden="true" />Bekijk</a>
+                {createdId && <Link className="sn-pbtn sn-pbtn--line" href={`/app/websitechecks/${createdId}`}><Pencil aria-hidden="true" />Bewerken</Link>}
                 <CopyAuditLink url={created} />
               </span>
             </div>
@@ -150,6 +157,7 @@ export function AuditsView({ audits, origin, brandingDone }: { audits: AuditList
                       <td className="act">
                         <span className="sn-hz">
                           <a className="sn-pbtn sn-pbtn--line" href={link} target="_blank" rel="noopener noreferrer">Open<span className="sn-visually-hidden"> (nieuw venster)</span></a>
+                          {a.kind === "proposal" && <Link className="sn-save" href={`/app/websitechecks/${a.id}`} aria-label={`Bewerk de audit voor ${name}`} title="Bewerken"><Pencil aria-hidden="true" /></Link>}
                           <CopyAuditLink url={link} />
                           <button type="button" className="sn-save" aria-label={`Verwijder de audit voor ${name}`} title="Verwijderen"
                             onClick={() => {
