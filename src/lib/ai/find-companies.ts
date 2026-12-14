@@ -91,9 +91,11 @@ export async function findCandidates(input: { profile: AgencyProfile; agencyName
   const known = new Set(exclude);
   const ids = new Set(SECTORS.map((s) => s.id));
   const seen = new Set<string>();
-  for (let round = 0; round < 3; round++) {
-    // Round 3 (only when the web search gave nothing): companies the AI knows, without searching.
-    const memory = round === 2;
+  // Up to 4 rounds, until the list has the number asked (the number found differed a lot per search:
+  // 2, 8 and 15 on 13 December 2026). Rounds 1-2 search the web; rounds 3-4 add companies the AI knows,
+  // without searching. Seinlo checks every company afterwards on its own website and address.
+  for (let round = 0; round < ROUNDS; round++) {
+    const memory = round >= 2;
     const before = outcome.candidates.length;
     let text: string;
     try {
@@ -124,15 +126,15 @@ export async function findCandidates(input: { profile: AgencyProfile; agencyName
         matchScore: typeof c.match_score === "number" && Number.isFinite(c.match_score) ? Math.max(0, Math.min(100, Math.round(c.match_score))) : null,
       });
     }
-    if (memory) outcome.fromMemory = outcome.candidates.length - before;
-    if (outcome.candidates.length >= Math.ceil(input.want / 2) || memory) break;
-    if (round === 1 && outcome.candidates.length > 0) break;
-    messages.push(round === 1 ? {
+    if (memory) outcome.fromMemory = (outcome.fromMemory ?? 0) + outcome.candidates.length - before;
+    if (outcome.candidates.length >= input.want) break;
+    const short = input.want - outcome.candidates.length;
+    messages.push(round >= 1 ? {
       role: "user",
-      content: "Het zoeken op het web gaf geen bruikbare bedrijven. Noem nu zonder te zoeken bestaande Nederlandse bedrijven die je kent en die bij dit bureau passen, met hun eigen webadres. Seinlo controleert elk bedrijf daarna zelf. Sluit af met alleen het JSON-blok.",
+      content: `Er zijn nog ${short} bedrijven nodig. Noem nu zonder te zoeken ${short} andere bestaande Nederlandse bedrijven die je kent en die bij dit bureau passen, met hun eigen webadres. Niet de bedrijven die je al gaf. Seinlo controleert elk bedrijf daarna zelf. Sluit af met alleen het JSON-blok.`,
     } : {
       role: "user",
-      content: `Je lijst gaf ${outcome.candidates.length ? "te weinig" : "geen"} nieuwe bedrijven. Zoek opnieuw en breder: andere plaatsen in het werkgebied en andere soorten klanten van dit bureau. Sla de webadressen over die al bekend zijn of die je al gaf. Sluit weer af met alleen het JSON-blok.`,
+      content: `Er zijn nog ${short} nieuwe bedrijven nodig. Zoek opnieuw en breder: andere plaatsen in het werkgebied en andere soorten klanten van dit bureau. Sla de webadressen over die al bekend zijn of die je al gaf. Sluit weer af met alleen het JSON-blok.`,
     });
   }
   // Best match first, so Seinlo's checks spend their time on the strongest candidates.
@@ -188,5 +190,7 @@ async function fixFormat(text: string, outcome: SearchOutcome): Promise<z.infer<
   } catch (e) { apiError(e); }
 }
 
+
+const ROUNDS = 4;
 
 const clean = (v: string | null | undefined, max: number) => v?.replace(/\s+/g, " ").trim().slice(0, max) || null;

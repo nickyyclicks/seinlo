@@ -67,12 +67,21 @@ export async function runSearch(runId: string, agencyId: string): Promise<void> 
 
     const { data: run } = await db.from("discovery_runs").select("focus").eq("id", runId).maybeSingle();
     const exclude = await knownDomains(db, agencyId);
-    const found = await findCandidates({ profile, agencyName: String(agency.name), want: CANDIDATES, exclude: [...exclude], focus: (run?.focus as string | null) ?? null });
-    Object.assign(stats, { searches: found.searches, inputTokens: found.inputTokens, outputTokens: found.outputTokens, candidates: found.candidates.length, fromMemory: found.fromMemory, answer: found.answer });
-
     const sites = new Map<string, SitePage[]>();
     const matches = new Map<string, BuyerMatch>();
-    const companyIds = await checkCandidates(db, found.candidates.filter((c) => !exclude.has(c.domain)), profile, limit * 2, stats, sites, matches);
+    const companyIds: string[] = [];
+    const tried = new Set(exclude);
+    // A second search when too few companies passed the checks, so the number of new leads is steadier.
+    for (let pass = 0; pass < 2 && companyIds.length < limit; pass++) {
+      const found = await findCandidates({ profile, agencyName: String(agency.name), want: CANDIDATES, exclude: [...tried], focus: (run?.focus as string | null) ?? null })
+        .catch((e) => { if (pass === 0) throw e; return null; });
+      if (!found) break;
+      stats.searches += found.searches; stats.inputTokens += found.inputTokens; stats.outputTokens += found.outputTokens;
+      stats.candidates += found.candidates.length; stats.fromMemory = (stats.fromMemory ?? 0) + (found.fromMemory ?? 0); stats.answer = found.answer;
+      const fresh = found.candidates.filter((c) => !tried.has(c.domain));
+      for (const c of fresh) tried.add(c.domain);
+      companyIds.push(...await checkCandidates(db, fresh, profile, limit * 2 - companyIds.length, stats, sites, matches));
+    }
     if (companyIds.length) await runSignalDetection({ companyIds, force: true, limit: companyIds.length });
     const scored = await scoreCompanies(db, agencyId, profile, companyIds, matches);
     const leads = await addLeads(db, agencyId, scored, limit, runId);
