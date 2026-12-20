@@ -1634,6 +1634,33 @@ a.sn-ev { text-decoration: none; }
 .sn-matchtag--related { background: var(--sky-soft); color: var(--sky-ink); }
 .sn-matchtag--exploratory { background: var(--sun-soft); color: var(--sun-ink); }
 
+/* Homepage (20 December 2026): the hero shows the Vandaag screen and the message box with the app's own classes */
+.sn-demo { display: flex; flex-direction: column; gap: var(--space-4); padding-bottom: var(--space-5); }
+.sn-demo__top { height: auto; }
+.sn-demo__logo { height: 24px; width: auto; }
+.sn-demo__tag { display: inline-block; margin-left: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--paper); font-size: 12.5px; }
+.sn-demo__kpis .sn-kpi__num { font-size: 28px; line-height: 30px; }
+.sn-demo__msg { box-shadow: 0 20px 50px rgba(26,26,26,.08); }
+.sn-demo__field { display: block; height: auto; min-height: 48px; padding-top: var(--space-3); padding-bottom: var(--space-3); line-height: 24px; white-space: normal; }
+.sn-outreach__tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.sn-why4 { list-style: none; margin: var(--space-5) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.sn-why4 li { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-3); font-size: 15px; line-height: 22px; color: var(--muted); }
+.sn-why4 li b { color: var(--ink); }
+.sn-why4 li svg { width: 20px; height: 20px; margin-top: 1px; color: var(--ink); }
+.sn-sig5--six { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sn-vs4 th[scope="row"] { font-weight: 600; text-align: left; }
+.sn-vs4 td, .sn-vs4 th { white-space: normal; }
+@media (max-width: 1000px) {
+  .sn-demo__top .sn-top__nav { display: none; }
+  .sn-demo__kpis { display: grid; grid-template-columns: 1fr 1fr; }
+  .sn-sig5--six { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 560px) { .sn-sig5--six { grid-template-columns: 1fr; } .sn-demo__tag { display: block; margin: var(--space-1) 0 0; width: fit-content; } }
+/* Je eerste lead: the first screen after the agency profile */
+.sn-first .sn-section { display: none; }
+.sn-first__signals { flex-wrap: wrap; gap: var(--space-2); }
+.sn-first > .sn-bx > .sn-stack > .sn-card { box-shadow: none; padding: 0; }
+.sn-vs4 tbody tr:last-child > * { border-bottom: 0; }
 /* Homepage (20 December 2026): radar hero with a finished draft, "why you send", and the spreadsheet comparison */
 .sn-radarstage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; padding: var(--space-7) var(--space-7); border-radius: var(--radius-xl); }
 .sn-radar { position: relative; width: 100%; max-width: 460px; aspect-ratio: 1; justify-self: center; border-radius: 50%; overflow: visible;
@@ -1652,25 +1679,11 @@ a.sn-ev { text-decoration: none; }
 @keyframes sn-radar-turn { to { transform: rotate(360deg); } }
 @keyframes sn-radar-ping { 0% { opacity: 0.9; transform: scale(1); } 100% { opacity: 0; transform: scale(1.12); } }
 @media (prefers-reduced-motion: reduce) { .sn-radar__sweep, .sn-radar__blip.is-on::after { animation: none; } }
-.sn-draft { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-5); background: var(--surface); border-radius: var(--radius-l); box-shadow: 0 20px 50px rgba(26,26,26,.08); }
-.sn-draft__tag { margin: 0; font-size: 13px; color: var(--muted); }
-.sn-draft__head { margin: 0; display: flex; flex-direction: column; }
-.sn-draft__head div { display: grid; grid-template-columns: 96px 1fr; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--line); font-size: 14.5px; }
-.sn-draft__head dt { color: var(--muted); }
-.sn-draft__head dd { margin: 0; font-weight: 600; }
-.sn-draft__body { margin: 0; font-size: 16px; line-height: 25px; }
-.sn-draft__why { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-m); background: var(--paper); }
-.sn-draft__label { font-size: 13px; font-weight: 600; }
-.sn-draft__chips { flex-wrap: wrap; gap: var(--space-2); }
-.sn-draft__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.sn-why4 { padding: var(--space-6); gap: var(--space-4); }
-.sn-why4 h3 { margin: 0; font: 500 22px var(--font-display); }
-.sn-why4 ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-4); }
-.sn-why4 li { display: grid; grid-template-columns: 20px 1fr; gap: var(--space-3); font-size: 15px; line-height: 22px; color: var(--muted); }
-.sn-why4 li b { color: var(--ink); }
-.sn-why4 li svg { width: 20px; height: 20px; margin-top: 1px; color: var(--ink); }
-.sn-vs4 th[scope="row"] { font-weight: 600; text-align: left; }
-.sn-vs4 td, .sn-vs4 th { white-space: normal; }
+.sn-radarcard { gap: var(--space-3); box-shadow: 0 20px 50px rgba(26,26,26,.08); }
+.sn-radarcard__kicker { margin: 0; font-size: 14px; color: var(--muted); }
+.sn-radarcard__why { margin: 0; font: 500 22px/30px var(--font-display); letter-spacing: -0.02em; }
+.sn-radarcard__meta { flex-wrap: wrap; gap: var(--space-2); }
+.sn-radarstage + .sn-stage { margin-top: var(--space-5); }
 @media (max-width: 1000px) {
   .sn-radarstage { grid-template-columns: 1fr; padding: var(--space-5) var(--space-4); gap: var(--space-6); border-radius: var(--radius-l); }
   .sn-radar { max-width: 340px; }
@@ -1680,12 +1693,3 @@ a.sn-ev { text-decoration: none; }
   .sn-radar__blip small { display: none; }
   .sn-radar__blip { padding: var(--space-1); }
 }
-.sn-vs4 { table-layout: fixed; width: 100%; }
-.sn-vs4 thead th:nth-child(1) { width: 38%; }
-.sn-vs4 thead th:nth-child(2) { width: 26%; }
-.sn-vs4 td .sn-st { white-space: normal; height: auto; padding-top: var(--space-1); padding-bottom: var(--space-1); }
-/* Je eerste lead: the first screen after the agency profile */
-.sn-first .sn-section { display: none; }
-.sn-first__signals { flex-wrap: wrap; gap: var(--space-2); }
-.sn-first > .sn-bx > .sn-stack > .sn-card { box-shadow: none; padding: 0; }
-.sn-vs4 tbody tr:last-child > * { border-bottom: 0; }

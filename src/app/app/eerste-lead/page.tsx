@@ -75,7 +75,7 @@ export default async function FirstLeadPage() {
 
       <div className="sn-duo sn-first">
         <section className="sn-bx" aria-label="Eerste bericht">
-          <Outreach leadId={lead.id} initial={draft} defaultFormality={formality} blocked={blocked} basis={open.length ? "signals" : "website"} />
+          <Outreach leadId={lead.id} initial={draft} defaultFormality={formality} blocked={blocked} basis={open.length ? "signals" : "website"} signals={[...new Set(open.map((s) => s.type))].filter((t) => t !== "tender").slice(0, 3)} />
         </section>
 
         <div className="sn-col">

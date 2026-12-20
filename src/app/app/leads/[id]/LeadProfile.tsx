@@ -171,7 +171,7 @@ export function LeadProfile({ d, userId, draft, defaultFormality, audits, origin
 
           <LeadTabs tabs={[
             { id: "signalen", label: "Signalen", content: signals },
-            { id: "bericht", label: "Bericht", content: <Outreach leadId={lead.id} initial={draft} defaultFormality={defaultFormality} blocked={company.doNotContact ? "do_not_contact" : open.length === 0 && !lead.painPoints.length && !company.website ? "no_signals" : null} basis={open.length ? "signals" : "website"} /> },
+            { id: "bericht", label: "Bericht", content: <Outreach leadId={lead.id} initial={draft} defaultFormality={defaultFormality} blocked={company.doNotContact ? "do_not_contact" : open.length === 0 && !lead.painPoints.length && !company.website ? "no_signals" : null} basis={open.length ? "signals" : "website"} signals={[...new Set(open.map((s) => s.type))].filter((t) => t !== "tender").slice(0, 3)} /> },
             { id: "audit", label: "Audit", content: <LeadAudit leadId={lead.id} audits={audits} origin={origin} hasWebsite={!!company.website} blocked={company.doNotContact} /> },
             { id: "website", label: "Website", content: website },
             { id: "tijdlijn", label: "Tijdlijn", content: history },

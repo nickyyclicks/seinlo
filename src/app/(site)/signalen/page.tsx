@@ -3,7 +3,7 @@ import { CtaBlock } from "@/components/CtaBlock";
 
 export const metadata = {
   title: "Signalen | Seinlo",
-  description: "De vijf signalen die Seinlo volgt, en hoe het onthoudt wat er bij bedrijven verandert.",
+  description: "De zes signalen die Seinlo volgt, en hoe het onthoudt wat er bij bedrijven verandert.",
 };
 
 const SIGNALS: { type: SignalType; block: string; why: string; source: string; example: string }[] = [
@@ -11,7 +11,8 @@ const SIGNALS: { type: SignalType; block: string; why: string; source: string; e
   { type: "speed", block: "sun", why: "Trage laadtijd, geen beveiligde verbinding, slecht op mobiel of een verouderde site. Elk probleem wordt een concrete reden om te bellen.", source: "Gemeten op de website zelf", example: "Mobiele weergave kapot sinds vorige week" },
   { type: "seo", block: "beacon", why: "Geen omschrijving voor Google, geen hoofdkop, geen sitemap of een homepage die Google niet mag tonen. Concreet en meteen te verbeteren.", source: "Gemeten op de website zelf", example: "Geen meta-omschrijving en geen sitemap" },
   { type: "grow", block: "rose", why: "Bedrijven die uitbreiden, investeren of een nieuwe vestiging openen, hebben vaak nieuwe marketing nodig.", source: "De eigen website van het bedrijf", example: "Tweede praktijk geopend, site toont er nog één" },
-  { type: "tender", block: "sky", why: "Overheden en instellingen die marketing, communicatie, ontwerp of webwerk uitbesteden. Alleen bij Bureau.", source: "TenderNed", example: "Campagne voor toerisme, sluit 8 januari" },
+  { type: "video", block: "sky", why: "Een bedrijf met genoeg te laten zien, maar nergens bewegend beeld op de homepage. Vooral interessant als je video maakt.", source: "De homepage van het bedrijf", example: "Veel foto’s van de praktijk, geen enkele video" },
+  { type: "social", block: "signal", why: "Geen links naar social media op de site, of kanalen die ontbreken waar concurrenten wel zitten. Vooral interessant als je social media doet.", source: "De homepage van het bedrijf", example: "Wel Instagram, geen LinkedIn of YouTube" },
 ];
 
 const CHANGES = [
@@ -28,11 +29,10 @@ export default function SignalsPage() {
       <div className="sn-wrap">
         <header className="sn-pagehead">
           <p className="sn-kicker">Signalen</p>
-          <h1 className="sn-display-xl">Vijf signalen die laten zien dat een bedrijf je nodig heeft.</h1>
+          <h1 className="sn-display-xl">Zes signalen die laten zien dat een bedrijf je nodig heeft.</h1>
           <p className="sn-pagehead__lead">
             Elk signaal heeft een eigen vorm en kleur, zodat je in één oogopslag ziet waarom een bedrijf op je lijst staat.
-            En elk signaal toont waar het vandaan komt. Maak je video of social media, dan kijkt Seinlo daarnaast of een bedrijf
-            nog geen video op de site heeft of zijn social media laat liggen.
+            En elk signaal toont waar het vandaan komt. De signalen over video en social media zie je als die passen bij wat jij doet.
           </p>
         </header>
       </div>

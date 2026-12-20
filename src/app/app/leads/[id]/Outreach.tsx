@@ -5,6 +5,8 @@ import { toast } from "@/components/Feedback";
 import { Check, Copy, Mail, PenLine, RotateCcw, TriangleAlert } from "lucide-react";
 import type { OutreachDraft, OutreachVersion } from "@/lib/outreach/store";
 import { dayText } from "@/lib/leads-shared";
+import { SignalPill } from "@/components/Pieces";
+import type { SignalType } from "@/components/SignalBadge";
 import { generateOutreach, saveOutreachVersion } from "./outreach-actions";
 
 type Texts = Pick<OutreachVersion, "subject" | "body" | "followUp" | "callScript">;
@@ -55,12 +57,14 @@ function CopyMessageButton({ subject, body }: { subject: string; body: string })
   );
 }
 
-export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "signals" }: {
+export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "signals", signals = [] }: {
   leadId: string;
   initial: OutreachDraft | null;
   defaultFormality: "je" | "u";
   blocked: "do_not_contact" | "no_signals" | null;
   basis?: "signals" | "website";
+  // The lead's open signals, shown as tags under "Waarom dit bericht".
+  signals?: SignalType[];
 }) {
   const [draft, setDraft] = useState(initial);
   const [form, setForm] = useState<"je" | "u">(defaultFormality);
@@ -166,12 +170,14 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
 
           {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
 
-          {draft.explanation && (
-            <div className="sn-outreach__why">
-              <h3 className="sn-outreach__label">Waarom dit bericht</h3>
-              <p className="sn-body">{draft.explanation}</p>
-            </div>
-          )}
+          <div className="sn-outreach__why">
+            <h3 className="sn-outreach__label">Waarom dit bericht</h3>
+            {draft.explanation && <p className="sn-body">{draft.explanation}</p>}
+            <span className="sn-outreach__tags">
+              {signals.map((type) => <SignalPill key={type} type={type} />)}
+              <span className="sn-st sn-st--grey">Aanspreekvorm: {form}</span>
+            </span>
+          </div>
 
           {draft.facts.length > 0 && (
             <details className="sn-sources">

@@ -41,7 +41,7 @@ const ALL_PLANS: Plan[] = [
     yearly: 790,
     highlight: false,
     limits: { users: 5, leadsPerSearch: 15, trackedCompanies: 500, auditsPerMonth: null, aiMessagesPerMonth: null, dealPlansPerMonth: null, tenders: true },
-    features: ["Elke week tot 15 nieuwe bedrijven, 5 gebruikers", "Berichten, stappenplannen en voorstellen zonder limiet", "Aanbestedingen uit TenderNed", "Heel Nederland of je eigen regio"],
+    features: ["Elke week tot 15 nieuwe bedrijven, 5 gebruikers", "Berichten, stappenplannen en voorstellen zonder limiet", "Leads verdelen over je team", "Heel Nederland of je eigen regio"],
   },
 ];
 

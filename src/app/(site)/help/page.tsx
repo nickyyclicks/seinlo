@@ -20,7 +20,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
   {
     title: "Leads en de zoekronde",
     items: [
-      ["Hoe vindt Seinlo bedrijven?", "Eén keer per week, met één klik. Seinlo zoekt op het web naar bedrijven in jouw regio en controleert elk bedrijf op zijn eigen website. Het kijkt naar signalen zoals marketingvacatures, een trage website, groei en aanbestedingen, en houdt alleen bedrijven over die passen bij jouw diensten."],
+      ["Hoe vindt Seinlo bedrijven?", "Eén keer per week, met één klik. Seinlo zoekt op het web naar bedrijven in jouw regio en controleert elk bedrijf op zijn eigen website. Het kijkt naar signalen zoals marketingvacatures, een trage website, groei of geen video, en houdt alleen bedrijven over die passen bij jouw diensten."],
       ["Waarom zie ik een bepaald bedrijf?", "Op de pagina van elke lead staat bij Signalen wat Seinlo zag, met de bron erbij. Klopt iets niet, geef dan een duim omlaag: Seinlo leert daarvan."],
       ["De zoekronde vond niets. Telt die mee?", "Nee. Een zoekronde zonder bruikbare bedrijven telt niet als je zoekronde van die week. Kijk wel even of je profiel klopt: een te smalle regio of sector geeft minder resultaten."],
     ],

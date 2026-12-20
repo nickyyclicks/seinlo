@@ -16,7 +16,7 @@ const ROWS: [string, React.ReactNode, React.ReactNode][] = [
   ["Stappenplannen van eerste contact tot deal", "20 per maand", "Zonder limiet (redelijk gebruik)"],
   ["Audits en voorstellen in je huisstijl", "20 per maand", "Zonder limiet (redelijk gebruik)"],
   ["Regio", "Heel Nederland of je eigen provincies", "Heel Nederland of je eigen provincies"],
-  ["Aanbestedingen (TenderNed)", "—", yes],
+  ["Leads verdelen over je team", "—", yes],
   ["Planning met agenda en takenlijst", yes, yes],
   ["Wekelijkse zoekronde met controle op website en adres", yes, yes],
   ["Pijplijn en wintracking", yes, yes],
@@ -30,7 +30,7 @@ const FAQ = [
   ["Stuurt Seinlo berichten namens mij?", "Nee, en dat is met opzet. Seinlo schrijft het bericht, jij keurt het goed en verstuurt het vanaf je eigen adres. Een mail van jou wordt geopend, een mail van een tool niet. Geen massamail en geen LinkedIn-automatisering."],
   ["Waar komen de gegevens vandaan?", "Seinlo zoekt op het web naar bedrijfswebsites en leest daarna de website van het bedrijf zelf: adres, KVK-nummer als dat er staat, diensten en vacatures. Het adres wordt gecontroleerd bij het adressenregister van de overheid (PDOK). Bij elk gegeven staat de bron."],
   ["Wat gebeurt er met mijn gewonnen deals?", "Die gebruikt Seinlo alleen anoniem en gebundeld om de scores te verbeteren. Niemand ziet welk bureau welke klant won."],
-  ["Kan ik later overstappen naar een ander abonnement?", "Ja. Van Freelancer naar Bureau, of terug, kan wanneer je wilt. Bureau is voor als je met collega’s werkt, meer bedrijven per week wilt of aanbestedingen wilt zien."],
+  ["Kan ik later overstappen naar een ander abonnement?", "Ja. Van Freelancer naar Bureau, of terug, kan wanneer je wilt. Bureau is voor als je met collega’s werkt of meer bedrijven per week wilt."],
 ];
 
 export default function PricingPage() {

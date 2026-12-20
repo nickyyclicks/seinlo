@@ -6,7 +6,8 @@ import { Search } from "lucide-react";
 import { SIGNAL_LABELS, type SignalType } from "@/components/SignalBadge";
 import { SORTS, filterHref, type LeadFilters } from "@/lib/leads-shared";
 
-const SIGNALS: SignalType[] = ["video", "grow", "seo", "job", "speed", "tender", "social"];
+// No "tender": TenderNed is not built yet, so no lead can have that signal.
+const SIGNALS: SignalType[] = ["video", "grow", "seo", "job", "speed", "social"];
 
 // Search, signal filter and sort. The list updates while you type.
 export function LeadsToolbar({ filters, team }: { filters: LeadFilters; team: boolean }) {
