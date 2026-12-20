@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Bookmark, ChevronLeft, ChevronRight, Search } from "lucide-react";
-import { STATUS_LABELS, filterHref, type LeadFilters, type LeadListItem, type LeadStatus } from "@/lib/leads-shared";
+import { Bookmark, ChevronLeft, ChevronRight, Download, Search } from "lucide-react";
+import { STATUS_LABELS, filterHref, placesOf, type LeadFilters, type LeadListItem, type LeadStatus } from "@/lib/leads-shared";
 import { LeadsToolbar } from "./LeadsToolbar";
 import { LeadsTable } from "./LeadsTable";
 
@@ -11,7 +11,7 @@ type Props = { all: LeadListItem[]; shown: LeadListItem[]; filters: LeadFilters;
 
 export function LeadsView({ all, shown, filters, page, team }: Props) {
   const count = (t: LeadStatus | "open") => all.filter((l) => (t === "open" ? l.status !== "won" && l.status !== "lost" : l.status === t)).length;
-  const filtered = filters.q || filters.status !== "open" || filters.signal !== "all" || filters.mine;
+  const filtered = filters.q || filters.status !== "open" || filters.signal !== "all" || filters.place || filters.mine;
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const from = (page - 1) * PAGE_SIZE;
   const visible = shown.slice(from, from + PAGE_SIZE);
@@ -24,6 +24,7 @@ export function LeadsView({ all, shown, filters, page, team }: Props) {
           <p className="sn-sub">Bedrijven die Seinlo voor je vond, met de reden waarom nu.</p>
         </div>
         <div className="sn-head__actions">
+          {all.length > 0 && <a href={filterHref("/app/leads/export", filters)} className="sn-pbtn sn-pbtn--line" download><Download aria-hidden="true" />Exporteer</a>}
           <Link href="/app" className="sn-pbtn sn-pbtn--ink"><Search aria-hidden="true" />Zoek nieuwe bedrijven</Link>
         </div>
       </div>
@@ -46,7 +47,7 @@ export function LeadsView({ all, shown, filters, page, team }: Props) {
                   </Link>
                 ))}
               </nav>
-              <LeadsToolbar filters={filters} team={team} />
+              <LeadsToolbar filters={filters} team={team} places={placesOf(all)} />
             </div>
             {shown.length === 0 ? (
               <div className="sn-empty">

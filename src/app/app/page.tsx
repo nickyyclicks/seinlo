@@ -32,7 +32,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : { running: false, lastFound: null, lastProblem: null, nextAt: null, triesLeft: 0, tester: false };
   const [leads, pipeline] = agency
     ? await Promise.all([searchLeads(supabase, agency.id, search.lastFound?.id ?? null), pipelineCounts(supabase, agency.id)])
-    : [[], { new: 0, saved: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0 }];
+    : [[], { new: 0, saved: 0, contacted: 0, meeting: 0, won: 0, wonCents: 0, thisWeek: { saved: 0, meeting: 0 } }];
   const perSearch = agency ? limitsFor(agency).leadsPerSearch : planById("freelancer").limits.leadsPerSearch;
   // Open tasks for today and overdue ones, from deal plans and the Planning page.
   const today = amsterdamDay();

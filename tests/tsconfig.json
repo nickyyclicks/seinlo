@@ -27,6 +27,7 @@
     "../src/lib/outreach/facts.ts",
     "../src/lib/outreach/check.ts",
     "../src/lib/leads-shared.ts",
+    "../src/lib/activity.ts",
     "../src/lib/scoring/score.ts",
     "../src/lib/signals/registry.ts",
     "../src/lib/signals/parse.ts",

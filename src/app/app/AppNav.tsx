@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, FileText, LayoutGrid, ListChecks, Sun, TrendingUp } from "lucide-react";
 import { Logo } from "@/components/Logo";
+import { TopTools, type Notice } from "./TopTools";
 
 const ITEMS = [
   { href: "/app", label: "Vandaag", Icon: Sun },
@@ -21,7 +22,7 @@ function useCurrent() {
 }
 
 // Computers: logo, the five pages as pills, then the plan status and the avatar (which opens Instellingen).
-export function TopBar({ agency }: { agency: NavAgency | null }) {
+export function TopBar({ agency, notices }: { agency: NavAgency | null; notices: Notice[] }) {
   const current = useCurrent();
   return (
     <header className="sn-top">
@@ -42,6 +43,7 @@ export function TopBar({ agency }: { agency: NavAgency | null }) {
             {agency.choosePlan && <Link href="/app/abonnement">Kies abonnement</Link>}
           </div>
         )}
+        {agency && <TopTools notices={notices} />}
         {agency && (
           <Link href="/app/profiel" className="sn-me" aria-label={`Instellingen van ${agency.name}`} aria-current={current("/app/profiel")}>
             {agency.initials}

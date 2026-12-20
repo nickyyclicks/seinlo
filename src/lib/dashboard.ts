@@ -21,7 +21,8 @@ export type TodayLead = {
   why: { label: string; points: number; max: number; lines: string[] }[] | null;
 };
 
-export type PipelineCounts = { new: number; saved: number; contacted: number; meeting: number; won: number; wonCents: number };
+// thisWeek: leads that moved into Bewaard or Gesprek since Monday (the small numbers on the Vandaag cards).
+export type PipelineCounts = { new: number; saved: number; contacted: number; meeting: number; won: number; wonCents: number; thisWeek: { saved: number; meeting: number } };
 
 const SHOWN_SIGNALS: SignalType[] = ["job", "speed", "seo", "grow", "tender", "video", "social"];
 
@@ -71,12 +72,28 @@ export async function pipelineCounts(db: SupabaseClient, agencyId: string): Prom
     const { count: n } = await db.from("leads").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).eq("status", status);
     return n ?? 0;
   };
-  const [n, sv, c, m, w, won] = await Promise.all([
+  const since = mondayStart();
+  const movedSince = async (status: string) => {
+    const { count: k } = await db.from("leads").select("id", { count: "exact", head: true }).eq("agency_id", agencyId).eq("status", status).gte("status_changed_at", since);
+    return k ?? 0;
+  };
+  const [n, sv, c, m, w, won, svWeek, mWeek] = await Promise.all([
     count("new"), count("saved"), count("contacted"), count("meeting"), count("won"),
     db.from("leads").select("deal_value_cents").eq("agency_id", agencyId).eq("status", "won"),
+    movedSince("saved"), movedSince("meeting"),
   ]);
   const wonCents = ((won.data ?? []) as { deal_value_cents: number | null }[]).reduce((sum, r) => sum + (r.deal_value_cents ?? 0), 0);
-  return { new: n, saved: sv, contacted: c, meeting: m, won: w, wonCents };
+  return { new: n, saved: sv, contacted: c, meeting: m, won: w, wonCents, thisWeek: { saved: svWeek, meeting: mWeek } };
+}
+
+// Monday 00:00 of this week in Amsterdam, as an ISO time.
+function mondayStart() {
+  const today = amsterdamToday();
+  const d = new Date(`${today}T12:00:00Z`);
+  const back = (d.getUTCDay() + 6) % 7;
+  d.setUTCDate(d.getUTCDate() - back);
+  // Midnight in Amsterdam is 23:00 or 22:00 UTC the day before; an hour early only counts a little more.
+  return new Date(`${d.toISOString().slice(0, 10)}T00:00:00+01:00`).toISOString();
 }
 
 export function euros(cents: number) {

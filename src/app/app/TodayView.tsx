@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Bookmark, Check, List, Sparkles, Users } from "lucide-react";
+import { ArrowUpRight, Bookmark, Check, List, Sparkles, Users } from "lucide-react";
 import type { AgencyProfile } from "@/lib/agency-profile";
 import { SearchSentence } from "@/components/SearchSentence";
 import { Company, Dots, SignalPill } from "@/components/Pieces";
@@ -39,9 +39,9 @@ export function TodayView({ date, greeting, firstName, justOnboarded, newPasswor
       {justOnboarded && <p className="sn-notice sn-notice--ok" role="status">Je bureauprofiel is opgeslagen. Start hieronder je eerste zoekronde.</p>}
 
       <section className="sn-kpis" aria-label="Je cijfers">
-        <Kpi g="g-blue" Icon={Sparkles} num={String(leads.length)} label="Nieuw uit je laatste zoekronde" />
-        <Kpi g="g-peach" Icon={Bookmark} num={String(pipeline.saved)} label="Bewaard om te benaderen" />
-        <Kpi g="g-rose" Icon={Users} num={String(pipeline.meeting)} label={pipeline.meeting === 1 ? "Lead in gesprek" : "Leads in gesprek"} />
+        <Kpi g="g-blue" Icon={Sparkles} num={String(leads.length)} label="Nieuw uit je laatste zoekronde" delta={foundDay === "vandaag" && leads.length > 0 ? `${leads.length} vandaag` : undefined} />
+        <Kpi g="g-peach" Icon={Bookmark} num={String(pipeline.saved)} label="Bewaard om te benaderen" delta={pipeline.thisWeek.saved > 0 ? `${pipeline.thisWeek.saved} deze week` : undefined} />
+        <Kpi g="g-rose" Icon={Users} num={String(pipeline.meeting)} label={pipeline.meeting === 1 ? "Lead in gesprek" : "Leads in gesprek"} delta={pipeline.thisWeek.meeting > 0 ? `${pipeline.thisWeek.meeting} nieuw` : undefined} />
         <Kpi g="g-mint" Icon={Check} num={euros(pipeline.wonCents)} label="Gewonnen via Seinlo" delta={pipeline.won > 0 ? `${pipeline.won} ${pipeline.won === 1 ? "klant" : "klanten"}` : undefined} />
       </section>
 
@@ -110,7 +110,7 @@ function Kpi({ g, Icon, num, label, delta }: { g: string; Icon: typeof Check; nu
     <div className={`sn-kpi ${g}`}>
       <div className="sn-kpi__top">
         <span className="sn-kpi__ico" aria-hidden="true"><Icon size={18} strokeWidth={2} /></span>
-        {delta && <span className="sn-delta">{delta}</span>}
+        {delta && <span className="sn-delta"><ArrowUpRight aria-hidden="true" />{delta}</span>}
       </div>
       <div>
         <p className="sn-kpi__num">{num}</p>

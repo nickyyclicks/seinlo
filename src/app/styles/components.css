@@ -1657,9 +1657,8 @@ a.sn-ev { text-decoration: none; }
 }
 @media (max-width: 560px) { .sn-sig5--six { grid-template-columns: 1fr; } .sn-demo__tag { display: block; margin: var(--space-1) 0 0; width: fit-content; } }
 /* Je eerste lead: the first screen after the agency profile */
-.sn-first .sn-section { display: none; }
 .sn-first__signals { flex-wrap: wrap; gap: var(--space-2); }
-.sn-first > .sn-bx > .sn-stack > .sn-card { box-shadow: none; padding: 0; }
+.sn-first > .sn-bx > .sn-stack > .sn-card { background: transparent; box-shadow: none; padding: 0; }
 .sn-vs4 tbody tr:last-child > * { border-bottom: 0; }
 /* Homepage (20 December 2026): radar hero with a finished draft, "why you send", and the spreadsheet comparison */
 .sn-radarstage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-7); align-items: center; padding: var(--space-7) var(--space-7); border-radius: var(--radius-xl); }
@@ -1693,3 +1692,36 @@ a.sn-ev { text-decoration: none; }
   .sn-radar__blip small { display: none; }
   .sn-radar__blip { padding: var(--space-1); }
 }
+
+/* Top bar: search and notifications (design v4). */
+.sn-toptools{position:relative;display:flex;gap:10px}
+.sn-topop{position:absolute;right:0;top:calc(100% + var(--space-2));z-index:30;width:340px;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);background:var(--surface-raised);border-radius:var(--radius-xl);box-shadow:var(--shadow-float)}
+.sn-topop__h{font:600 15px var(--font-sans);color:var(--ink)}
+.sn-topop__list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.sn-topop__list a{display:flex;flex-direction:column;gap:2px;padding:var(--space-2) var(--space-3);border-radius:var(--radius-m);color:var(--ink);font-size:14px;text-decoration:none}
+.sn-topop__list a:hover{background:var(--paper)}
+.sn-topop__list .sn-muted{font-size:13px}
+
+/* Resultaten: period switch and the weekly chart. Lines use the -ink tokens (3:1 on white, colour-blind safe). */
+.sn-seg a { display: inline-flex; align-items: center; min-height: 38px; padding: 0 var(--space-4); border-radius: var(--radius-pill); color: var(--muted); font: 600 15px var(--font-sans); text-decoration: none; }
+.sn-seg a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+.sn-chart { position: relative; }
+.sn-chart svg { display: block; width: 100%; height: auto; }
+.sn-chart__grid { stroke: var(--line); stroke-dasharray: 3 4; }
+.sn-chart__tick { fill: var(--muted); font: 500 12px var(--font-sans); }
+.sn-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.sn-chart__line--a { stroke: var(--signal-ink); }
+.sn-chart__line--b { stroke: var(--beacon-ink); }
+.sn-chart__cross { stroke: var(--line-strong); stroke-width: 1; }
+.sn-chart__dot { stroke: var(--surface); stroke-width: 2; }
+.sn-chart__dot--a { fill: var(--signal-ink); }
+.sn-chart__dot--b { fill: var(--beacon-ink); }
+.sn-chart__tip { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; gap: 2px; padding: var(--space-2) var(--space-3); background: var(--surface-raised); border-radius: var(--radius-m); box-shadow: var(--shadow-float); font-size: 13px; white-space: nowrap; pointer-events: none; }
+.sn-chart__tip span { display: flex; align-items: center; gap: 6px; }
+.sn-chart__key { display: inline-block; width: 14px; height: 2px; border-radius: 2px; }
+.sn-chart__key--a { background: var(--signal-ink); }
+.sn-chart__key--b { background: var(--beacon-ink); }
+.sn-chart__legend { display: flex; gap: var(--space-4); margin-left: auto; font-size: 13px; color: var(--muted); }
+.sn-chart__legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sn-actstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-5); padding: 0 4px; }
+@media (max-width: 600px) { .sn-actstats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

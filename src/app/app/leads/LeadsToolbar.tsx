@@ -9,8 +9,8 @@ import { SORTS, filterHref, type LeadFilters } from "@/lib/leads-shared";
 // No "tender": TenderNed is not built yet, so no lead can have that signal.
 const SIGNALS: SignalType[] = ["video", "grow", "seo", "job", "speed", "social"];
 
-// Search, signal filter and sort. The list updates while you type.
-export function LeadsToolbar({ filters, team }: { filters: LeadFilters; team: boolean }) {
+// Search, signal and place filters, and sort. The list updates while you type.
+export function LeadsToolbar({ filters, team, places }: { filters: LeadFilters; team: boolean; places: string[] }) {
   const router = useRouter();
   const [q, setQ] = useState(filters.q);
   const [pending, start] = useTransition();
@@ -38,6 +38,15 @@ export function LeadsToolbar({ filters, team }: { filters: LeadFilters; team: bo
           {SIGNALS.map((s) => <option key={s} value={s}>{SIGNAL_LABELS[s]}</option>)}
         </select>
       </label>
+      {places.length > 1 && (
+        <label className="sn-fld">
+          Plaats
+          <select value={filters.place} onChange={(e) => go({ place: e.target.value })}>
+            <option value="">Alle</option>
+            {places.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+        </label>
+      )}
       <label className="sn-fld">
         <span className="sn-visually-hidden">Sorteren</span>
         <select value={filters.sort} onChange={(e) => go({ sort: e.target.value as LeadFilters["sort"] })}>

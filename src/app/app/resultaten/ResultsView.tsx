@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { ArrowUpRight } from "lucide-react";
+import { PERIOD_LABELS, type Activity, type Period } from "@/lib/activity";
+import { ActivityChart } from "./ActivityChart";
 import { FEEDBACK_REASONS, LOST_REASONS, euroText } from "@/lib/leads-shared";
 import { DIMENSION_LABELS, MIN_OWN, pct, type Dimension, type GroupRow, type MarketResults, type OwnResults } from "@/lib/insights/stats";
 
@@ -8,6 +11,8 @@ type Props = {
   feedback: { up: number; down: number; reasons: [string, number][] };
   sharing: boolean;
   won: { id: string; name: string; place: string; cents: number | null }[];
+  period: Period;
+  activity: Activity;
 };
 
 const DIMS = Object.keys(DIMENSION_LABELS) as Dimension[];
@@ -39,7 +44,9 @@ function GroupTable({ rows, caption, unit }: { rows: GroupRow[]; caption: string
   );
 }
 
-export function ResultsView({ own, market, feedback, sharing, won }: Props) {
+export function ResultsView({ own, market, feedback, sharing, won, period, activity }: Props) {
+  const span = period === "maand" ? "de afgelopen maand" : period === "jaar" ? "het afgelopen jaar" : "de afgelopen drie maanden";
+  const any = activity.weeks.some((w) => w.contacted || w.meeting);
   const decided = own.won + own.lost;
   const noValue = own.won - own.wonWithValue;
   const ownDims = DIMS.filter((d) => d !== "signal" && own.groups[d].length);
@@ -52,7 +59,33 @@ export function ResultsView({ own, market, feedback, sharing, won }: Props) {
           <h1 className="sn-h1">Resultaten</h1>
           <p className="sn-sub">Wat je met Seinlo-leads hebt gewonnen, en welke leads het vaakst iets opleveren.</p>
         </div>
+        <nav className="sn-seg" aria-label="Periode">
+          {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
+            <Link key={p} href={p === "kwartaal" ? "/app/resultaten" : `/app/resultaten?periode=${p}`} aria-current={p === period ? "page" : undefined} scroll={false}>{PERIOD_LABELS[p]}</Link>
+          ))}
+        </nav>
       </div>
+
+      <section className="sn-actstats" aria-label={`Activiteit ${span}`}>
+        <Act num={activity.now.contacted} before={activity.before.contacted} label="Bedrijven benaderd" />
+        <Act num={activity.now.meeting} before={activity.before.meeting} label="Gesprekken" />
+        <Act num={activity.now.won} before={activity.before.won} label="Opdrachten gewonnen" />
+      </section>
+
+      <section className="sn-bx" aria-labelledby="h-week">
+        <div className="sn-bx__head">
+          <h2 id="h-week" className="sn-bx__title">Benaderd en gesprekken per week</h2>
+          <div className="sn-chart__legend" aria-hidden="true">
+            <span><i className="sn-chart__key sn-chart__key--a" />Benaderd</span>
+            <span><i className="sn-chart__key sn-chart__key--b" />Gesprekken</span>
+          </div>
+        </div>
+        {any ? <ActivityChart weeks={activity.weeks} /> : (
+          <p className="sn-body-s sn-muted">Nog niets benaderd in {span}. Zet een lead op Benaderd of Gesprek, dan zie je hier per week hoe het gaat.</p>
+        )}
+      </section>
+
+      <h2 className="sn-results-h3">Sinds je begon</h2>
 
       <section className="sn-bigstats" aria-label="Opbrengst">
         <Big num={euroText(own.revenueCents)} label="Omzet via Seinlo" note={own.revenueThisYearCents ? `${euroText(own.revenueThisYearCents)} dit jaar` : undefined} />
@@ -180,6 +213,17 @@ export function ResultsView({ own, market, feedback, sharing, won }: Props) {
       </section>
       </div>
     </>
+  );
+}
+
+// The small number shows only growth against the period before, never a made-up trend.
+function Act({ num, before, label }: { num: number; before: number; label: string }) {
+  const up = num - before;
+  return (
+    <div className="sn-bigstat">
+      <p className="sn-bigstat__num">{num}{up > 0 && <span className="sn-delta sn-delta--line" title="Meer dan de periode ervoor"><ArrowUpRight aria-hidden="true" />{up}</span>}</p>
+      <p className="sn-bigstat__lab">{label}</p>
+    </div>
   );
 }
 

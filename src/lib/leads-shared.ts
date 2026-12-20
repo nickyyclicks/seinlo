@@ -31,7 +31,8 @@ export type LeadListItem = {
 export const SORTS = { score: "Hoogste score", recent: "Nieuwste eerst", updated: "Laatst bijgewerkt", name: "Naam" } as const;
 export type LeadSort = keyof typeof SORTS;
 
-export type LeadFilters = { q: string; status: LeadStatus | "open" | "all"; signal: SignalType | "all"; mine: boolean; sort: LeadSort };
+// place: a place name as shown in the list ("" = every place).
+export type LeadFilters = { q: string; status: LeadStatus | "open" | "all"; signal: SignalType | "all"; place: string; mine: boolean; sort: LeadSort };
 
 export function parseFilters(p: Record<string, string | string[] | undefined>): LeadFilters {
   const one = (k: string) => (Array.isArray(p[k]) ? p[k]![0] : p[k]) ?? "";
@@ -42,6 +43,7 @@ export function parseFilters(p: Record<string, string | string[] | undefined>): 
     q: one("q").trim().slice(0, 80),
     status: (STATUSES as readonly string[]).includes(status) || status === "all" ? (status as LeadFilters["status"]) : "open",
     signal: ["job", "speed", "seo", "grow", "tender", "video", "social"].includes(signal) ? (signal as SignalType) : "all",
+    place: one("plaats").trim().slice(0, 80),
     mine: one("van") === "mij",
     sort: sort in SORTS ? (sort as LeadSort) : "score",
   };
@@ -54,6 +56,7 @@ export function filterHref(base: string, f: LeadFilters, change: Partial<LeadFil
   if (n.q) p.set("q", n.q);
   if (n.status !== "open") p.set("status", n.status);
   if (n.signal !== "all") p.set("signaal", n.signal);
+  if (n.place) p.set("plaats", n.place);
   if (n.mine) p.set("van", "mij");
   if (n.sort !== "score") p.set("sort", n.sort);
   const s = p.toString();
@@ -67,6 +70,7 @@ export function applyFilters(items: LeadListItem[], f: LeadFilters, userId: stri
   const out = items.filter((l) => {
     if (f.status === "open" ? l.status === "won" || l.status === "lost" : f.status !== "all" && l.status !== f.status) return false;
     if (f.signal !== "all" && !l.signals.includes(f.signal)) return false;
+    if (f.place && l.place !== f.place) return false;
     if (f.mine && (!userId || l.assignedTo !== userId)) return false;
     if (words.length) {
       const hay = fold(`${l.name} ${l.place} ${l.reason}`);
@@ -199,4 +203,24 @@ export function looksLikeService(heading: string) {
   if (h.length < 3 || h.length > 60 || /[?!]/.test(h)) return false;
   if (h.split(/\s+/).length > 7) return false;
   return !/\b(vraag|vragen|bel|neem|offerte|interesse|interres|ontdek|lees meer|welkom|wie zijn|waarom|klik|bekijk|meer weten|aanmelden|inschrijven)\b/i.test(h);
+}
+
+// Every place in a list of leads, for the "Plaats" filter, most leads first.
+export function placesOf(items: LeadListItem[]): string[] {
+  const n = new Map<string, number>();
+  for (const l of items) if (l.place) n.set(l.place, (n.get(l.place) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "nl")).map(([p]) => p);
+}
+
+// The leads as a CSV file for Excel or Google Sheets: semicolons, as Dutch Excel expects.
+export function leadsCsv(items: LeadListItem[], statusLabel: (s: LeadStatus) => string, signalLabel: (s: SignalType) => string): string {
+  const cell = (v: string | number) => {
+    const t = String(v);
+    // A cell starting with = + - or @ could run as a formula in a spreadsheet: put a quote in front.
+    const safe = /^[=+\-@]/.test(t) ? `'${t}` : t;
+    return /[;"\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
+  const head = ["Bedrijf", "Website", "Plaats", "Score", "Signalen", "Waarom", "Status", "Gevonden op"];
+  const rows = items.map((l) => [l.name, l.website ?? "", l.place, l.score, l.signals.map(signalLabel).join(", "), l.reason, statusLabel(l.status), l.shortlistedOn]);
+  return [head, ...rows].map((r) => r.map(cell).join(";")).join("\r\n");
 }

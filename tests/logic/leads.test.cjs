@@ -20,8 +20,15 @@ ok(f({ van: "mij" }) === "2", "only leads picked up by me");
 ok(f({ sort: "name", status: "all" }) === "4,3,2,1", "sort by name (Dutch order)");
 ok(f({ sort: "recent" }) === "1,2", "sort newest first");
 ok(f({ sort: "updated", status: "all" })[0] === "2", "sort by last update");
-ok(JSON.stringify(L.parseFilters({ status: "x", sort: "y", signaal: "z" })) === JSON.stringify({ q: "", status: "open", signal: "all", mine: false, sort: "score" }), "unknown values fall back to defaults");
+ok(JSON.stringify(L.parseFilters({ status: "x", sort: "y", signaal: "z" })) === JSON.stringify({ q: "", status: "open", signal: "all", place: "", mine: false, sort: "score" }), "unknown values fall back to defaults");
 ok(L.filterHref("/app/leads", L.parseFilters({})) === "/app/leads" && L.filterHref("/app/leads", L.parseFilters({}), { status: "won", q: "a b" }) === "/app/leads?q=a+b&status=won", "short links without defaults");
+// Plaats filter and the CSV export
+const placeIds = L.applyFilters(items, L.parseFilters({ plaats: items[0].place, status: "all" }), "me");
+ok(placeIds.length > 0 && placeIds.every((x) => x.place === items[0].place), "the Plaats filter keeps only leads in that place");
+ok(L.filterHref("/app/leads", L.parseFilters({ plaats: "Den Haag" })) === "/app/leads?plaats=Den+Haag", "the place goes into the link");
+ok(L.placesOf([{ place: "B" }, { place: "A" }, { place: "B" }, { place: "" }]).join() === "B,A", "places, most leads first, empty left out");
+const csv = L.leadsCsv([{ name: "=Kwaad; bv", website: "x.nl", place: "Zwolle", score: 80, signals: ["job"], reason: 'Zegt "hoi"', status: "new", shortlistedOn: "2026-12-20" }], () => "Nieuw", () => "Vacature");
+ok(csv.split("\r\n").length === 2 && csv.includes(`"'=Kwaad; bv"`) && csv.includes('"Zegt ""hoi"""'), "CSV: semicolons, quotes, and no formulas from company names");
 const tl = L.buildTimeline({
   leadCreatedAt: "2026-12-05T08:00:00Z",
   signals: [{ id: "s", type: "speed", summary: "Site traag.", confidence: 0.8, sourceName: "Website", sourceUrl: "https://x.nl", detectedAt: "2026-12-04T08:00:00Z", lastSeenAt: "2026-12-10T08:00:00Z", resolvedAt: "2026-12-11T08:00:00Z", evidence: [] }],
