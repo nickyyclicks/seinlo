@@ -29,7 +29,7 @@ export default function HowItWorksPage() {
               <h2 className="sn-heading">Vertel wat je aanbiedt</h2>
               <p className="sn-body sn-muted">
                 Vul je website in. Seinlo leest hem en maakt je profiel: je diensten, je ideale klanten, je regio en je
-                schrijfstijl. Je past het aan waar nodig.
+                schrijfstijl. Jij keurt het goed.
               </p>
             </div>
             <div className="sn-step__art sn-block--signal" aria-hidden="true">
@@ -79,15 +79,15 @@ export default function HowItWorksPage() {
               <h2 className="sn-heading">Je krijgt een korte lijst met de beste leads</h2>
               <p className="sn-body sn-muted">
                 Elke lead krijgt een score van 0 tot 100, een reden in gewone taal en links naar het bewijs. Elke week
-                tot 5, 10 of 15 nieuwe bedrijven, afhankelijk van je abonnement. Vindt Seinlo er minder die echt passen, dan zie je er minder.
+                tot 10 of 15 nieuwe bedrijven, afhankelijk van je abonnement. Vindt Seinlo er minder die echt passen, dan zie je er minder.
               </p>
             </div>
             <div className="sn-step__art sn-block--beacon" aria-hidden="true">
               <article className="sn-lead">
                 <div className="sn-lead__top">
                   <div>
-                    <p className="sn-lead__name">Bakkerij Korenschoof</p>
-                    <p className="sn-lead__place">Haren, korenschoof.nl</p>
+                    <p className="sn-lead__name">Van den Berg Installaties</p>
+                    <p className="sn-lead__place">Zwolle, voorbeeld</p>
                   </div>
                   <Strength score={82} hot />
                 </div>
@@ -98,17 +98,17 @@ export default function HowItWorksPage() {
           <li className="sn-step">
             <div className="sn-step__body">
               <span className="sn-step__num">5</span>
-              <h2 className="sn-heading">Jij begint het gesprek</h2>
+              <h2 className="sn-heading">Seinlo schrijft. Jij verstuurt.</h2>
               <p className="sn-body sn-muted">
-                Een persoonlijk eerste bericht in het Nederlands, gebaseerd op het echte signaal, met je of u en een kort
-                belscript. Of stuur een websitecheck in je eigen logo. Jij verstuurt alles zelf.
+                Het eerste bericht is al geschreven, op basis van het echte signaal, met je of u en een kort belscript.
+                Jij keurt het goed en drukt op Open in je mail. Het gaat vanaf je eigen adres, dus het komt ook aan.
               </p>
             </div>
             <div className="sn-step__art sn-block--mint" aria-hidden="true">
               <div className="sn-seg"><button type="button" aria-pressed="true" tabIndex={-1}>je</button><button type="button" aria-pressed="false" tabIndex={-1}>u</button></div>
               <p className="sn-message" style={{ background: "var(--surface)" }}>
-                Hoi, ik zag dat Korenschoof een marketeer zoekt. Jullie site laadt op mobiel in zo’n 9 seconden, en dan haken
-                mensen af. Ik heb een korte check gemaakt met drie snelle verbeteringen. Zal ik hem sturen?
+                Hoi Mark, ik zag dat jullie twee monteurs zoeken en dat de vacaturepagina op mobiel ruim vier seconden laadt.
+                Juist daar haken sollicitanten af. Ik heb drie snelle verbeteringen op een rij gezet. Zal ik ze sturen?
               </p>
             </div>
           </li>

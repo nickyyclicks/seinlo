@@ -120,5 +120,5 @@ export async function saveProfile(input: unknown): Promise<SaveState> {
     console.error("saveProfile", error);
     return { status: "error", message: "Je profiel kon niet opgeslagen worden. Probeer het opnieuw." };
   }
-  redirect(current?.onboarded_at ? "/app/profiel?bureau=opgeslagen" : "/app?welkom=1");
+  redirect(current?.onboarded_at ? "/app/profiel?bureau=opgeslagen" : "/app/eerste-lead");
 }

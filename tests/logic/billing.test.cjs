@@ -4,10 +4,10 @@ const AC = require("../.build/lib/access.js");
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", m); };
 
 const f = B.priceFor("freelancer", "month", 0.21);
-ok(f.exclCents === 2400 && f.vatCents === 504 && f.totalCents === 2904, "Freelancer per month: € 24 plus 21% btw is € 29,04");
+ok(f.exclCents === 2900 && f.vatCents === 609 && f.totalCents === 3509, "Freelancer per month: € 29 plus 21% btw is € 35,09");
 const s = B.priceFor("start", "month", 0.21);
-ok(s.totalCents === 847, "Start per month: € 8,47 with btw");
-ok(B.priceFor("agency", "year").exclCents === 64000, "Bureau per year: € 640 without btw");
+ok(s.totalCents === 847, "Start (no longer on sale, kept for old accounts) per month: € 8,47 with btw");
+ok(B.priceFor("agency", "year").exclCents === 79000, "Bureau per year: € 790 without btw");
 ok(B.mollieAmount(847).value === "8.47" && B.mollieAmount(2900).value === "29.00", "amounts go to Mollie with two decimals");
 const split = B.splitTotal(2904, 0.21);
 ok(split.exclCents === 2400 && split.vatCents === 504, "a charged amount splits back into price and btw");

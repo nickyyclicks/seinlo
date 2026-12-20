@@ -1,25 +1,34 @@
 import Link from "next/link";
-import { Bookmark, Globe, Lock, Mail, Search } from "lucide-react";
-import { Dots, Shape, SignalPill } from "@/components/Pieces";
+import { Globe, Lock, Mail, Search } from "lucide-react";
+import { Shape, SignalPill } from "@/components/Pieces";
 import { CtaBlock } from "@/components/CtaBlock";
 import { SIGNAL_LABELS, type SignalType } from "@/components/SignalBadge";
 import { LOWEST_PRICE } from "@/lib/plans";
 
-// Example rows for the picture of the app in the hero. Marked as an example on the page.
-const EXAMPLE: { name: string; place: string; type: SignalType; why: string; score: number; saved?: boolean }[] = [
-  { name: "Fysio Noorderplantsoen", place: "Groningen", type: "grow", why: "Tweede praktijk in Helpman, website toont er één", score: 87, saved: true },
-  { name: "Bakkerij Korenschoof", place: "Haren", type: "speed", why: "Site laadt traag op mobiel", score: 82, saved: true },
-  { name: "Studio Vos Interieur", place: "Assen", type: "job", why: "Zoekt een social media marketeer", score: 74 },
-  { name: "Gemeente Westerkwartier", place: "Zuidhorn", type: "tender", why: "Aanbesteding: video voor werving", score: 68 },
-  { name: "Kapsalon Lijn 4", place: "Groningen", type: "seo", why: "Niet te vinden op ‘kapper Groningen’", score: 61 },
+// Blips on the radar in the hero. Made-up companies, marked as an example on the page.
+// top and left are percentages of the radar; the first blip is the one the draft is about.
+const BLIPS: { type: SignalType; label: string; top: number; left: number }[] = [
+  { type: "job", label: "2 vacatures, Zwolle", top: 30, left: 62 },
+  { type: "speed", label: "Trage site, Deventer", top: 64, left: 70 },
+  { type: "tender", label: "Aanbesteding, Assen", top: 22, left: 24 },
+  { type: "seo", label: "Niet te vinden, Apeldoorn", top: 72, left: 18 },
+  { type: "grow", label: "Nieuwe vestiging, Groningen", top: 48, left: 8 },
 ];
 
 const SIGNALS: { type: SignalType; text: string }[] = [
-  { type: "job", text: "Een bedrijf zoekt een marketeer of contentmaker. Ze willen groeien, maar hebben de hulp nog niet." },
-  { type: "speed", text: "De site laadt traag, mist een beveiligde verbinding of werkt slecht op mobiel." },
-  { type: "seo", text: "Geen titels, geen omschrijving, niet te vinden op de woorden waar klanten op zoeken." },
-  { type: "grow", text: "Een nieuwe vestiging, nieuwe diensten of meer personeel, terwijl de website achterloopt." },
-  { type: "tender", text: "Een gemeente of organisatie vraagt via TenderNed om marketing, ontwerp of video." },
+  { type: "job", text: "Ze zoeken een marketeer of contentmaker. Het geld is er, de hulp nog niet." },
+  { type: "speed", text: "De site is traag, onveilig of werkt slecht op mobiel." },
+  { type: "seo", text: "Niet te vinden op de woorden waar hun klanten op zoeken." },
+  { type: "grow", text: "Nieuwe vestiging, nieuwe diensten of meer personeel. De site loopt achter." },
+  { type: "tender", text: "Een gemeente vraagt via TenderNed om marketing, ontwerp of video." },
+];
+
+// Doing it yourself on a Friday afternoon, next to what Seinlo hands you.
+const VERSUS: [string, string, string][] = [
+  ["Bedrijven vinden die nu iets nodig hebben", "Googlen en hopen", "Elke week, met de reden erbij"],
+  ["Kijken of hun site traag is", "Elke site zelf testen", "Al gemeten"],
+  ["Vacatures en aanbestedingen bijhouden", "Tien tabbladen", "Op één lijst"],
+  ["Het eerste bericht", "Een leeg mailtje", "Al geschreven"],
 ];
 
 export default function HomePage() {
@@ -28,102 +37,89 @@ export default function HomePage() {
       <section className="sn-wrap sn-h4">
         <p className="sn-h4__news"><span>Nieuw</span>Aanbestedingen uit TenderNed, in Bureau</p>
         <h1 className="sn-h4__title">Je volgende klant gaf vandaag een signaal.</h1>
-        <p className="sn-h4__sub">Eén klik per week: Seinlo zoekt Nederlandse bedrijven die bij je passen en laat zien wie nu marketinghulp nodig heeft, en waarom.</p>
+        <p className="sn-h4__sub">Seinlo vindt elke week de bedrijven in jouw regio die nu marketinghulp nodig hebben, en schrijft het eerste bericht. Jij drukt op versturen.</p>
         <div className="sn-h4__actions">
           <Link href="/aanmelden" className="sn-pbtn sn-pbtn--ink sn-pbtn--lg">Probeer 14 dagen gratis</Link>
-          <Link href="/websitecheck" className="sn-pbtn sn-pbtn--line sn-pbtn--lg"><Search aria-hidden="true" />Zo werkt de websitecheck</Link>
+          <Link href="/hoe-het-werkt" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Zo werkt het</Link>
         </div>
         <p className="sn-h4__small">Geen creditcard nodig. Betaal later met iDEAL of kaart.</p>
       </section>
 
-      <section className="sn-wrap" aria-label="Zo ziet Seinlo eruit">
-        <div className="sn-glow g-mix sn-stage">
-          <div className="sn-stage__app" aria-hidden="true">
-            <div className="sn-stage__bar"><i /><i /><i /><span>app.seinlo.com</span></div>
-            <div className="sn-stage__body">
-              <div className="sn-stage__head">
-                <div><b>Leads van deze week</b><small>Voorbeeld met verzonnen bedrijven</small></div>
-                <span className="sn-segs sn-segs--fake"><span data-on="">Beste match</span><span>Nieuwste</span></span>
-              </div>
-              <table className="sn-tbl">
-                <thead><tr><th>Bedrijf</th><th className="hide-s">Signaal</th><th>Match</th><th /></tr></thead>
-                <tbody>
-                  {EXAMPLE.map((r, i) => (
-                    <tr key={r.name} className={i === 0 ? "sn-stage__hot" : undefined}>
-                      <td><span className="sn-co"><span className={`sn-tile sn-tile--${r.type}`}><Shape type={r.type} /></span><span><b>{r.name}</b><small>{r.place}</small></span></span></td>
-                      <td className="hide-s muted">{r.why}</td>
-                      <td><Dots score={r.score} /></td>
-                      <td className="act"><span className="sn-save" aria-pressed={r.saved ? "true" : undefined}><Bookmark /></span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      <section className="sn-wrap" aria-label="Zo ziet Seinlo eruit, met verzonnen bedrijven">
+        <div className="sn-glow g-mix sn-radarstage">
+          <div className="sn-radar" aria-hidden="true">
+            <span className="sn-radar__sweep" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand/seinlo-mark.svg" alt="" width={44} height={44} className="sn-radar__core" />
+            {BLIPS.map((b, i) => (
+              <span key={b.label} className={`sn-radar__blip${i === 0 ? " is-on" : ""}`} style={{ top: `${b.top}%`, left: `${b.left}%` }}>
+                <span className={`sn-tile sn-tile--${b.type}`}><Shape type={b.type} /></span>
+                <small>{b.label}</small>
+              </span>
+            ))}
+          </div>
+
+          <article className="sn-draft">
+            <p className="sn-draft__tag">Voorbeeld met een verzonnen bedrijf</p>
+            <dl className="sn-draft__head">
+              <div><dt>Aan</dt><dd>Mark, Van den Berg Installaties</dd></div>
+              <div><dt>Onderwerp</dt><dd>Jullie twee open monteursvacatures</dd></div>
+            </dl>
+            <p className="sn-draft__body">
+              Hoi Mark, ik zag dat jullie twee monteurs zoeken en dat de vacaturepagina al drie weken online staat. Op mobiel laadt die pagina ruim vier seconden, en juist daar haken sollicitanten af. Ik heb drie snelle verbeteringen op een rij gezet. Zal ik ze sturen?
+            </p>
+            <div className="sn-draft__why">
+              <span className="sn-draft__label">Waarom dit bericht</span>
+              <span className="sn-hz sn-draft__chips">
+                <SignalPill type="job" label="2 vacatures" />
+                <SignalPill type="speed" label="Pagina laadt in 4,1 s" />
+                <span className="sn-st sn-st--grey">Toon: direct</span>
+              </span>
             </div>
-          </div>
-          <div className="sn-stage__card" aria-hidden="true">
-            <div className="sn-hz" style={{ justifyContent: "space-between" }}><SignalPill type="grow" /><Dots score={87} /></div>
-            <b className="sn-stage__name">Fysio Noorderplantsoen</b>
-            <small>Fysiotherapie, Groningen</small>
-            <p>Opent een tweede praktijk in Helpman. De website toont nog maar één locatie.</p>
-            <span className="sn-pbtn sn-pbtn--ink sn-pbtn--block">Schrijf eerste bericht</span>
-          </div>
+            <div className="sn-draft__actions" aria-hidden="true">
+              <span className="sn-pbtn sn-pbtn--peach"><Mail />Open in je mail</span>
+              <span className="sn-pbtn sn-pbtn--line">Kopieer</span>
+            </div>
+          </article>
         </div>
         <ul className="sn-badges">
           <li>Gemaakt in Groningen</li><li>Gehost in de EU</li><li>Alleen openbare bedrijfsgegevens</li><li>Vanaf €{LOWEST_PRICE} per maand</li>
         </ul>
       </section>
 
-      <section className="sn-wrap sn-s4">
-        <div className="sn-s4__intro">
-          <p className="sn-s4__kicker">Hoe het werkt</p>
-          <h2 className="sn-s4__title">Van signaal naar gesprek in drie stappen</h2>
-        </div>
-        <ol className="sn-steps4">
-          <li className="sn-bx">
-            <span className="sn-steps4__nr">1</span>
-            <h3>Seinlo ziet het signaal</h3>
-            <p>Elke week leest Seinlo websites, vacatures en TenderNed, in jouw regio en voor jouw diensten.</p>
-            <div className="sn-steps4__mock" aria-hidden="true">
-              <span className="sn-co"><span className="sn-tile sn-tile--speed"><Shape type="speed" /></span><span><b>Bakkerij Korenschoof</b><small>Trage website op mobiel</small></span></span>
-              <span className="sn-co"><span className="sn-tile sn-tile--job"><Shape type="job" /></span><span><b>Studio Vos</b><small>Zoekt een marketeer</small></span></span>
-            </div>
-          </li>
-          <li className="sn-bx">
-            <span className="sn-steps4__nr">2</span>
-            <h3>Je ziet waarom</h3>
-            <p>Elke lead krijgt een score van 0 tot 100, met de redenen erbij en een link naar de bron.</p>
-            <div className="sn-steps4__mock" aria-hidden="true">
-              <div className="sn-hz" style={{ justifyContent: "space-between" }}><b>Bakkerij Korenschoof</b><span className="sn-steps4__score">82</span></div>
-              <span className="sn-steps4__bar"><i style={{ width: "82%" }} /></span>
-              <small>Trage site, geen titels, nieuwe winkel in Haren</small>
-            </div>
-          </li>
-          <li className="sn-bx">
-            <span className="sn-steps4__nr">3</span>
-            <h3>Je begint het gesprek</h3>
-            <p>Een persoonlijk eerste bericht in je eigen stijl. Jij past het aan en verstuurt het zelf.</p>
-            <div className="sn-steps4__mock" aria-hidden="true">
-              <small>Concept, in jouw stijl</small>
-              <p>Hoi, gefeliciteerd met de nieuwe winkel in Haren. Ik zag dat de site op mobiel wat traag laadt…</p>
-            </div>
-          </li>
-        </ol>
-      </section>
-
       <section className="sn-wrap sn-s4 sn-duo4">
         <div className="sn-s4__intro">
-          <p className="sn-s4__kicker">Het verschil met een chatbot</p>
-          <h2 className="sn-s4__title">Een chatbot weet wat er is. Seinlo weet wat er verandert.</h2>
-          <p className="sn-s4__sub">Seinlo bewaart elke week wat het op websites ziet. Zo valt op wanneer signalen samen een moment vormen.</p>
-          <div><Link href="/signalen" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Bekijk alle signalen</Link></div>
+          <p className="sn-s4__kicker">Seinlo schrijft. Jij verstuurt.</p>
+          <h2 className="sn-s4__title">Wij doen het speurwerk en het schrijfwerk. Jij blijft de afzender.</h2>
+          <p className="sn-s4__sub">Elk bericht is al afgestemd op het signaal van dat bedrijf: hun vacature, hun trage site, hun nieuwe vestiging. Jij leest het, past een woord aan als je wilt, en drukt op Open in je mail.</p>
         </div>
-        <div className="sn-glow g-rose sn-tl4" aria-label="Voorbeeld van een tijdlijn">
-          <p className="sn-tl4__name">Voorbeeld: Bakkerij Korenschoof, Haren</p>
-          <ol>
-            <li><span>Maart</span><Shape type="job" /><p>Vacature voor een marketingmedewerker</p></li>
-            <li><span>September</span><Shape type="speed" /><p>Website wordt trager, nieuwe pagina’s zonder titels</p></li>
-            <li className="now"><span>Vandaag</span><Shape type="grow" /><p>Tweede vestiging geopend<small>Seinlo koppelt de signalen: dit is het moment.</small></p></li>
-          </ol>
+        <div className="sn-bx sn-why4">
+          <h3>Waarom jij verstuurt en niet wij</h3>
+          <ul>
+            <li><Mail aria-hidden="true" /><span><b>Het wordt geopend.</b> Een mail van jan@jouwbureau.nl wordt gelezen. Een mail van een tool wordt verwijderd.</span></li>
+            <li><Globe aria-hidden="true" /><span><b>Het komt aan.</b> Geen spamklachten en geen gedoe met bezorging, want het is gewoon jouw mail.</span></li>
+            <li><Lock aria-hidden="true" /><span><b>Het klopt met de wet.</b> Geen massamail en geen LinkedIn-automatisering. Elk bericht gaat één keer, door jou.</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="sn-wrap sn-s4 sn-duo4 sn-duo4--flip">
+        <div className="sn-glow g-sun sn-check4" aria-label="Zelf zoeken naast Seinlo">
+          <div className="sn-check4__card">
+            <table className="sn-tbl sn-vs4">
+              <thead><tr><th scope="col"><span className="sn-visually-hidden">Wat</span></th><th scope="col">Zelf, op vrijdag</th><th scope="col">Seinlo</th></tr></thead>
+              <tbody>
+                {VERSUS.map(([what, self, seinlo]) => (
+                  <tr key={what}><th scope="row">{what}</th><td className="muted">{self}</td><td><span className="sn-st sn-st--mint">{seinlo}</span></td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div className="sn-s4__intro">
+          <p className="sn-s4__kicker">Het alternatief</p>
+          <h2 className="sn-s4__title">Een spreadsheet en een vrije vrijdagmiddag.</h2>
+          <p className="sn-s4__sub">Zo zoeken veel bureaus nieuwe klanten. Seinlo doet hetzelfde, maar elke week, voor jouw regio en jouw diensten, en houdt bij wat er verandert.</p>
         </div>
       </section>
 
@@ -131,7 +127,7 @@ export default function HomePage() {
         <div className="sn-s4__row">
           <div className="sn-s4__intro">
             <p className="sn-s4__kicker">Signalen</p>
-            <h2 className="sn-s4__title">Vijf signalen die laten zien dat een bedrijf je nu nodig heeft</h2>
+            <h2 className="sn-s4__title">Vijf redenen om nu te bellen</h2>
           </div>
           <Link href="/signalen" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Meer over signalen</Link>
         </div>
@@ -147,11 +143,17 @@ export default function HomePage() {
         <p className="sn-s4__note">Elk signaal heeft een bron. Je ziet altijd waar Seinlo het vond.</p>
       </section>
 
-      <section className="sn-wrap sn-s4 sn-duo4 sn-duo4--flip">
-        <div className="sn-glow g-sun sn-check4" aria-label="Voorbeeld van een websitecheck">
+      <section className="sn-wrap sn-s4 sn-duo4">
+        <div className="sn-s4__intro">
+          <p className="sn-s4__kicker">Websitecheck</p>
+          <h2 className="sn-s4__title">Een rapport in jouw huisstijl, in één klik</h2>
+          <p className="sn-s4__sub">Stuur een korte check van hun website mee. Je ziet wanneer ze hem openen, dus je weet wanneer je moet bellen.</p>
+          <div><Link href="/websitecheck" className="sn-pbtn sn-pbtn--line sn-pbtn--lg"><Search aria-hidden="true" />Zo werkt de websitecheck</Link></div>
+        </div>
+        <div className="sn-glow g-rose sn-check4" aria-label="Voorbeeld van een websitecheck">
           <div className="sn-check4__card">
             <div className="sn-hz" style={{ justifyContent: "space-between" }}>
-              <span className="sn-co"><span className="sn-mono"><span>KO</span></span><span><b>Websitecheck</b><small>Voorbeeld, in jouw huisstijl</small></span></span>
+              <span className="sn-co"><span className="sn-mono"><span>VB</span></span><span><b>Websitecheck</b><small>Voorbeeld, in jouw huisstijl</small></span></span>
               <span className="sn-st sn-st--blue">Geopend</span>
             </div>
             <dl>
@@ -160,34 +162,6 @@ export default function HomePage() {
               <div><dt>Beveiligde verbinding<small>https is actief</small></dt><dd className="sn-st sn-st--mint">In orde</dd></div>
             </dl>
           </div>
-        </div>
-        <div className="sn-s4__intro">
-          <p className="sn-s4__kicker">Websitecheck</p>
-          <h2 className="sn-s4__title">Een rapport in jouw huisstijl, in één klik</h2>
-          <p className="sn-s4__sub">Stuur een prospect een korte check van hun website. Je ziet wanneer ze hem openen, zodat je weet wanneer je moet bellen.</p>
-          <div><Link href="/websitecheck" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Zo werkt de websitecheck</Link></div>
-        </div>
-      </section>
-
-      <section className="sn-wrap sn-s4">
-        <div className="sn-s4__intro" style={{ maxWidth: 640 }}>
-          <p className="sn-s4__kicker">Win-inzichten</p>
-          <h2 className="sn-s4__title">Seinlo leert welke signalen klanten opleveren</h2>
-          <p className="sn-s4__sub">Markeer een lead als gewonnen of verloren. Je ziet welke signalen jou het vaakst opdrachten opleveren, en anoniem en gebundeld wat werkt bij alle bureaus, zodra daar genoeg gegevens voor zijn.</p>
-        </div>
-      </section>
-
-      <section className="sn-wrap sn-s4">
-        <div className="sn-bx sn-safe4">
-          <div className="sn-s4__row">
-            <h2 className="sn-s4__title">Verantwoord zoeken, zonder spam</h2>
-            <Link href="/verantwoord" className="sn-pbtn sn-pbtn--line sn-pbtn--lg">Hoe we met data omgaan</Link>
-          </div>
-          <ul>
-            <li><Globe aria-hidden="true" /><b>Alleen openbare bedrijfsgegevens</b><span>Websites, vacatures en TenderNed. Geen privégegevens.</span></li>
-            <li><Mail aria-hidden="true" /><b>Geen massamail</b><span>Jij schrijft en verstuurt elk bericht zelf. Geen LinkedIn-automatisering.</span></li>
-            <li><Lock aria-hidden="true" /><b>Gehost in de EU</b><span>Je gegevens blijven in Europa en worden niet doorverkocht.</span></li>
-          </ul>
         </div>
       </section>
 

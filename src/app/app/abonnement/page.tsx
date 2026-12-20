@@ -7,7 +7,7 @@ import { hasEnv } from "@/lib/env.server";
 import { originFromHeaders } from "@/lib/url";
 import { accessFor } from "@/lib/access";
 import { euroText, intervalText, priceFor, toInterval } from "@/lib/billing";
-import { PLANS, planById } from "@/lib/plans";
+import { PLANS, planById, toOfferedPlanId } from "@/lib/plans";
 import { PRICE_NOTE } from "@/lib/company";
 import { processPayment } from "@/lib/billing-server/process";
 import { CheckoutForm } from "./CheckoutForm";
@@ -130,7 +130,7 @@ export default async function SubscriptionPage({ searchParams }: { searchParams:
       {showCheckout && (
         <section aria-label={paid ? "Kies opnieuw een abonnement" : "Kies je abonnement"}>
           <CheckoutForm
-            chosen={a?.plan && a.plan !== "trial" ? (a.plan as "start") : (agency.chosen_plan ?? "freelancer")}
+            chosen={toOfferedPlanId(a?.plan && a.plan !== "trial" ? a.plan : agency.chosen_plan)}
             billing={{
               name: String(a?.billing_name ?? agency.name), address: String(a?.billing_address ?? ""), postcode: String(a?.billing_postcode ?? ""),
               city: String(a?.billing_city ?? ""), vat: String(a?.billing_vat ?? ""),

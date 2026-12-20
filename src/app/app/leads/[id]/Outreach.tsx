@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "@/components/Feedback";
-import { Check, Copy, PenLine, RotateCcw, TriangleAlert } from "lucide-react";
+import { Check, Copy, Mail, PenLine, RotateCcw, TriangleAlert } from "lucide-react";
 import type { OutreachDraft, OutreachVersion } from "@/lib/outreach/store";
 import { dayText } from "@/lib/leads-shared";
 import { generateOutreach, saveOutreachVersion } from "./outreach-actions";
@@ -27,6 +27,30 @@ function CopyButton({ text, label }: { text: string; label: string }) {
       {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       {copied ? "Gekopieerd" : "Kopieer"}
       <span className="sn-visually-hidden"> {label}</span>
+    </button>
+  );
+}
+
+// "Open in je mail": opens the user's own mail program with the subject and message filled in.
+// Seinlo sends nothing itself; the user picks the address and presses send.
+const mailtoLink = (subject: string, body: string) =>
+  `mailto:?subject=${encodeURIComponent(subject.trim())}&body=${encodeURIComponent(body.trim().replace(/\r?\n/g, "\r\n"))}`;
+
+function CopyMessageButton({ subject, body }: { subject: string; body: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      className="sn-btn sn-btn--secondary sn-btn--small"
+      disabled={!body.trim()}
+      onClick={async () => {
+        await navigator.clipboard.writeText(subject.trim() ? `${subject.trim()}\n\n${body.trim()}` : body.trim());
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }}
+    >
+      {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+      {copied ? "Gekopieerd" : "Kopieer bericht"}
     </button>
   );
 }
@@ -69,8 +93,8 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
         setDraft(res.draft);
         setTexts(fresh);
         setSaved(fresh);
-        setStatus("De berichten zijn klaar. Lees ze na en pas aan wat je wilt.");
-        toast("De berichten zijn klaar.");
+        setStatus("Je bericht is klaar. Lees het na en verstuur het vanuit je eigen mail.");
+        toast("Je bericht is klaar.");
       })
       .catch(() => setError("Het schrijven lukte niet. Probeer het opnieuw."))
       .finally(() => setWriting(false));
@@ -113,7 +137,7 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
       {!draft ? (
         <div className="sn-card sn-stack sn-stack--s">
           <p className="sn-body">
-            {basis === "signals" ? "Seinlo schrijft een eerste bericht, een opvolgbericht en een kort belscript. Alleen op basis van de signalen bij Signalen, in je eigen schrijfstijl." : "Er is nog geen signaal. Seinlo schrijft daarom een voorzichtig eerste bericht op basis van wat op hun eigen website staat, met een opvolgbericht en een kort belscript, in je eigen schrijfstijl."}
+            {basis === "signals" ? "Seinlo schrijft een eerste bericht, een opvolgbericht en een kort belscript, op basis van de signalen van dit bedrijf en in je eigen schrijfstijl. Jij keurt het goed en verstuurt het." : "Er is nog geen signaal. Seinlo schrijft daarom een voorzichtig eerste bericht op basis van wat op hun eigen website staat, met een opvolgbericht en een kort belscript, in je eigen schrijfstijl. Jij keurt het goed en verstuurt het."}
           </p>
           {error && <p className="sn-notice sn-notice--error" role="alert">{error}</p>}
           <div>
@@ -123,7 +147,7 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
             </button>
           </div>
           <p className="sn-body-s sn-muted" aria-live="polite">
-            {writing ? "Dit duurt meestal 20 tot 40 seconden." : "Seinlo verstuurt niets. Je kopieert de tekst en stuurt hem zelf."}
+            {writing ? "Dit duurt meestal 20 tot 40 seconden." : "Seinlo schrijft, jij verstuurt: vanaf je eigen adres, met één klik."}
           </p>
         </div>
       ) : (
@@ -144,10 +168,23 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
 
           {draft.explanation && (
             <div className="sn-outreach__why">
-              <h3 className="sn-outreach__label">Waarom nu</h3>
+              <h3 className="sn-outreach__label">Waarom dit bericht</h3>
               <p className="sn-body">{draft.explanation}</p>
             </div>
           )}
+
+          {draft.facts.length > 0 && (
+            <details className="sn-sources">
+              <summary>Waar dit bericht op gebaseerd is</summary>
+              <ul>
+                {draft.facts.map((f) => (
+                  <li key={f.id}>
+                    <span>{f.text}</span>
+                    {f.url && (
+                      <a className="sn-link sn-sources__meta" href={f.url} target="_blank" rel="noopener noreferrer nofollow">
+                        {f.url}<span className="sn-visually-hidden"> (opent in nieuw venster)</span>
+                      </a>
+                    )}
 
           {draft.warnings.length > 0 && (
             <div className="sn-notice sn-notice--warn" role="note">
@@ -173,6 +210,18 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
               <CopyButton text={t.body} label="eerste bericht" />
             </div>
             <textarea id="o-body" className="sn-input sn-input--area sn-outreach__text" rows={rowsFor(t.body, 8)} value={t.body} onChange={set("body")} maxLength={4000} />
+          </div>
+
+          <div className="sn-outreach__send">
+            {t.body.trim() ? (
+              <a className="sn-btn sn-btn--beacon" href={mailtoLink(t.subject, t.body)}>
+                <Mail aria-hidden="true" />Open in je mail
+              </a>
+            ) : (
+              <button type="button" className="sn-btn sn-btn--beacon" disabled><Mail aria-hidden="true" />Open in je mail</button>
+            )}
+            <CopyMessageButton subject={t.subject} body={t.body} />
+            <p className="sn-body-s sn-muted">Je mailprogramma opent met het onderwerp en het bericht erin. Jij vult het adres in en verstuurt het, vanaf je eigen adres.</p>
           </div>
 
           <div className="sn-field">
@@ -201,25 +250,13 @@ export function Outreach({ leadId, initial, defaultFormality, blocked, basis = "
             </p>
           </div>
 
-          {draft.facts.length > 0 && (
-            <details className="sn-sources">
-              <summary>Waar deze berichten op gebaseerd zijn</summary>
-              <ul>
-                {draft.facts.map((f) => (
-                  <li key={f.id}>
-                    <span>{f.text}</span>
-                    {f.url && (
-                      <a className="sn-link sn-sources__meta" href={f.url} target="_blank" rel="noopener noreferrer nofollow">
-                        {f.url}<span className="sn-visually-hidden"> (opent in nieuw venster)</span>
-                      </a>
-                    )}
                   </li>
                 ))}
               </ul>
             </details>
           )}
 
-          <p className="sn-body-s sn-muted">Seinlo verstuurt niets. Kopieer de tekst en stuur hem zelf vanuit je eigen mail, LinkedIn of telefoon.</p>
+          <p className="sn-body-s sn-muted">Seinlo verstuurt niets zelf. Een bericht van je eigen adres wordt geopend, een bericht van een tool niet. Liever LinkedIn of bellen? Kopieer de tekst of gebruik het belscript.</p>
         </div>
       )}
     </section>

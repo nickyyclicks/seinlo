@@ -28,7 +28,7 @@ const GROUPS: { title: string; items: [string, string][] }[] = [
   {
     title: "Berichten, audits en stappenplannen",
     items: [
-      ["Verstuurt Seinlo berichten voor mij?", "Nee, nooit. Seinlo schrijft een voorstel voor je eerste bericht; jij past het aan en verstuurt het zelf. Seinlo stuurt ook niets via LinkedIn."],
+      ["Verstuurt Seinlo berichten voor mij?", "Nee, nooit. Seinlo schrijft je eerste bericht; jij keurt het goed en verstuurt het vanaf je eigen adres, met de knop Open in je mail. Seinlo stuurt ook niets via LinkedIn."],
       ["Wat is een audit?", "Een korte pagina voor een bedrijf: wat je op hun website zag, wat dat kan betekenen en wat jij kunt doen. In je eigen logo en kleuren. Je kunt alle tekst en de afbeeldingen aanpassen en ziet of de link geopend is."],
       ["Wat is een stappenplan?", "Een voorstel van eerste contact tot opdracht: wanneer je mailt, belt of langsgaat, met uitgeschreven e-mails en een belscript. Met Zet in je planning komen de stappen in je Planning."],
     ],

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { AuthHead, AuthShell } from "@/components/AuthShell";
-import { PLANS, planById, toPlanId } from "@/lib/plans";
+import { PLANS, planById, toOfferedPlanId } from "@/lib/plans";
 import { GoogleButton, SignUpForm } from "../AuthForms";
 
 export const metadata = { title: "Probeer Seinlo 14 dagen gratis" };
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ plan?: string }> }) {
-  const chosen = toPlanId((await searchParams).plan);
+  const chosen = toOfferedPlanId((await searchParams).plan);
   const others = PLANS.filter((p) => p.id !== chosen);
   return (
     <AuthShell>

@@ -6,7 +6,7 @@ import { Check } from "lucide-react";
 import { PLANS } from "@/lib/plans";
 import { PRICE_NOTE } from "@/lib/company";
 
-const LOOK = ["g-blue", "g-mix", "g-peach"];
+const LOOK = ["g-mix", "g-peach"];
 
 export function Pricing() {
   const [yearly, setYearly] = useState(false);

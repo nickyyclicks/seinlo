@@ -4,8 +4,10 @@ const T = require("../.build/lib/tasks/shape.js");
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? "PASS" : "FAIL", m); };
 
 // ---- Plans ----
-ok(P.PLANS.map((p) => p.monthly).join() === "7,24,64", "three plans: € 7, € 24 and € 64");
-ok(P.LOWEST_PRICE === 7, "lowest price is € 7");
+ok(P.PLANS.map((p) => p.monthly).join() === "29,79", "two plans on sale: € 29 and € 79");
+ok(P.LOWEST_PRICE === 29, "lowest price is € 29");
+ok(P.planById("start").monthly === 7, "Start is no longer on sale but still known, for old accounts");
+ok(P.toOfferedPlanId("start") === "freelancer" && P.toOfferedPlanId("agency") === "agency" && P.toOfferedPlanId("x") === "freelancer", "sign-up and checkout only offer Freelancer and Bureau");
 ok(P.toPlanId("start") === "start" && P.toPlanId("agency") === "agency" && P.toPlanId("x") === "freelancer" && P.toPlanId(undefined) === "freelancer", "unknown plan names become Freelancer");
 ok(P.limitsFor({ plan: "start", chosen_plan: "start" }).dealPlansPerMonth === 3, "Start: 3 deal plans a month");
 ok(P.limitsFor({ plan: "freelancer", chosen_plan: "start" }).dealPlansPerMonth === 20, "a paid plan decides, not the plan chosen at sign-up");

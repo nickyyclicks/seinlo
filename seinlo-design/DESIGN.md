@@ -123,7 +123,7 @@ These 24 images are the target design (version 4, list-first). Rebuild every pag
 
 Computer (1440 × 900): login, onboarding, betalen, vandaag, leads, lead, planning, audits, resultaten, profiel (instellingen), voorstel (what the prospect sees, may scroll).
 Phone (390 × 844): the same 11 screens.
-Website: `website-home.png` (computer) and `website-home-telefoon.png` (phone) for seinlo.com. Same top bar style, same pastel gradients, same copy as the live site. Prices: Start € 7, Freelancer € 24 (meest gekozen), Bureau € 64 per maand, jaarlijks 2 maanden gratis.
+Website: `website-home.png` (computer) and `website-home-telefoon.png` (phone) for seinlo.com. Same top bar style, same pastel gradients, same copy as the live site. Prices (since 20 December 2026): Freelancer € 29 (meest gekozen) and Bureau € 79 per maand, jaarlijks 2 maanden gratis. Start (€ 7) is no longer on sale.
 
 ### App layout (computer)
 

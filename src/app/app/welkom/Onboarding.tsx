@@ -295,7 +295,7 @@ function SearchPreview({ profile }: { profile: ProfileInput }) {
 function Progress({ step }: { step: 1 | 2 }) {
   return (
     <ol className="sn-ob-progress" aria-label="Voortgang">
-      {["Je website", "Controleren"].map((label, i) => (
+      {["Je website", "Controleren", "Je eerste lead"].map((label, i) => (
         <li key={label} aria-current={step === i + 1 ? "step" : undefined} data-done={step > i + 1 || undefined}>{label}</li>
       ))}
     </ol>

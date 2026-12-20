@@ -9,7 +9,7 @@ import { hasEnv } from "@/lib/env.server";
 import { originFromHeaders } from "@/lib/url";
 import { cancelSubscription, createCustomer, createPayment, updateSubscription, webhookUrlFor } from "@/lib/mollie";
 import { cleanBilling, mollieAmount, paymentDescription, priceFor, toInterval } from "@/lib/billing";
-import { planById, toPlanId, type PlanId } from "@/lib/plans";
+import { planById, toOfferedPlanId, type PlanId } from "@/lib/plans";
 
 export type CheckoutState = { error?: string };
 
@@ -31,7 +31,7 @@ export async function startCheckout(_: CheckoutState, fd: FormData): Promise<Che
   const owner = await ownerAgency();
   if (!owner) return { error: "Alleen de eigenaar van het bureau kan een abonnement kiezen." };
   if (!hasEnv("MOLLIE_API_KEY")) return { error: "Betalen staat nog niet aan. Probeer het later nog eens." };
-  const plan = toPlanId(fd.get("plan"));
+  const plan = toOfferedPlanId(fd.get("plan"));
   const interval = toInterval(fd.get("interval"));
   const billing = cleanBilling(Object.fromEntries(fd));
   if (!billing.ok) return { error: billing.error };
@@ -85,7 +85,7 @@ export async function startCheckout(_: CheckoutState, fd: FormData): Promise<Che
 export async function changePlan(fd: FormData): Promise<void> {
   const owner = await ownerAgency();
   if (!owner) return;
-  const plan = toPlanId(fd.get("plan"));
+  const plan = toOfferedPlanId(fd.get("plan"));
   const db = createAdminClient();
   const { data: a } = await db.from("agencies")
     .select("mollie_customer_id, mollie_subscription_id, billing_interval, subscription_status").eq("id", owner.agency.id).single();
